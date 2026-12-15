@@ -802,29 +802,6 @@
       line-height: 1.45;
     }
 
-    .preset-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 8px;
-    }
-
-    .preset-tag {
-      border: 1px solid var(--border);
-      background: var(--bg-paper);
-      color: var(--text-main);
-      font-size: 12px;
-      font-weight: 600;
-      padding: 4px 9px;
-      border-radius: 99px;
-      cursor: pointer;
-    }
-
-    .preset-tag:hover {
-      border-color: var(--primary);
-      color: var(--primary);
-    }
-
     .modal-footer {
       display: flex;
       justify-content: flex-end;
@@ -918,7 +895,7 @@
             <button type="button" class="btn-ghost" onclick="pullCloudParks(true)">同步最新</button>
             <button type="button" class="btn-ghost" onclick="exportData()">导出备份</button>
             <label class="btn-ghost" style="cursor:pointer;">
-              导入
+              导入备份
               <input type="file" accept=".json" style="display:none" onchange="importData(event)" />
             </label>
           </div>
@@ -941,7 +918,7 @@
               <span>更换背景</span>
               <input type="file" id="bgFileInput" accept="image/*" style="display:none" onchange="handleBgUpload(event)" />
             </label>
-            <button type="button" class="bg-change-btn hidden" id="resetBgBtn" onclick="resetBackground()" title="恢复默认背景">恢复</button>
+            
           </div>
 
           <div class="hero-content">
@@ -1024,13 +1001,10 @@
     </div>
 
     <div id="view-2027" class="hidden">
-      <div class="empty-2027-box">
-        <h2 style="font-size: 20px; font-weight: 800; color: var(--primary);">2027年公园年票清单</h2>
-        <p style="font-size: 13.5px; color: var(--text-sub); margin-top: 8px;">
-          暂无 2027 年最新数据。拿到 2027 年手册或清单后发给我，即可为我更新。
-        </p>
-      </div>
-    </div>
+<section class="hero-card"><div class="hero-banner"><div class="hero-bg-actions"><label class="bg-change-btn" title="选择本地图片更换页面背景"><span>▧ 更换背景</span><input type="file" accept="image/*" style="display:none" onchange="handleBgUpload(event)" /></label></div><div class="hero-content"><div class="hero-en">ANNUAL PARK PASS JOURNAL · 2027</div><h1 class="hero-title">公园年票可用时间与门票统计</h1><p class="hero-sub"><span class="hero-sub-line">点公园名改信息</span><span class="hero-sub-line">点“已去过”+1次，“未去过”-1次</span></p></div></div><div class="progress-section"><div class="progress-header"><select id="scopeSelect2027" class="scope-select" onchange="renderParks2027()"><option value="ALL">全部地区游览进度 ▾</option></select></div><div class="progress-bar-track"><div class="bar-done" id="progressBarDone2027" style="width:0%"></div></div><div class="progress-meta"><span id="visitedFraction2027">已去过 0 / 0（累计 0 次）</span></div><div class="stats-row"><div class="stat-box"><div class="stat-label"><span class="dot dot-visited"></span>已去过公园</div><div class="stat-val" id="visitedCount2027">0</div></div><div class="stat-box"><div class="stat-label"><span class="dot dot-unvisited"></span>未去过公园</div><div class="stat-val" id="unvisitedCount2027">0</div></div><div class="stat-box"><div class="stat-label"><span class="dot dot-money"></span>已去过票价合计</div><div class="stat-val" id="totalCount2027">¥0</div></div></div></div></section>
+<div class="section-header"><div class="section-title-box"><span class="section-title">公园与景区清单</span><span class="section-count" id="visibleCount2027">0 项</span></div></div>
+<div class="search-box"><svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg><input id="searchInput2027" type="text" placeholder="搜索公园名称、地区、地址、可用时间或备注..." oninput="renderParks2027()"></div>
+<div class="filter-grid"><select id="filterRegion2027" class="filter-select" onchange="renderParks2027()"><option value="ALL">全部地区</option></select><select id="filterVisit2027" class="filter-select" onchange="renderParks2027()"><option value="ALL">全部游览状态</option><option value="visited">已去过</option><option value="unvisited">未去过</option></select><select id="filterSort2027" class="filter-select" onchange="renderParks2027()"><option value="default">按手册顺序</option><option value="latestVisitAsc">最晚游览（从早到晚）</option><option value="latestVisitDesc">最晚游览（从晚到早）</option><option value="priceDesc">票价从高到低</option><option value="priceAsc">票价从低到高</option><option value="region">按地区排序</option></select></div><div class="cards-grid" id="cardsGrid2027"></div></div>
   </main>
 
   <div class="modal-overlay" id="spaceModal">
@@ -1041,14 +1015,10 @@
       </div>
       <div class="form-group">
         <label>当前设备记录 ID（Row ID）</label>
-        <input type="text" id="spaceIdInput" class="form-control" placeholder="例如 main_2026 或 friend_a_2026" />
+        <input type="text" id="spaceIdInput" class="form-control" maxlength="12" placeholder="输入英文或数字（不超过12个）" />
         <p class="form-hint">
-          不同空间 ID 对应 Supabase <code>park_pass_store</code> 中独立的一行记录，互不覆盖。你在手机、iPad、电脑上都填 <code>main_2026</code> 即可多端同步；给朋友填他自己的专属名称即可各自记录。
+          不同空间ID对应独立记录，互不覆盖。你在手机、iPad、电脑上都填同一个空间 ID 即可多端同步；给朋友填他自己的专属 ID 即可各自记录。
         </p>
-        <div class="preset-row">
-          <button type="button" class="preset-tag" onclick="fillPresetSpace('main_2026')">我的主空间 (main_2026)</button>
-          <button type="button" class="preset-tag" onclick="fillPresetSpace('friend_a_2026')">朋友示例 (friend_a_2026)</button>
-        </div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn-outline" onclick="closeSpaceModal()">取消</button>
@@ -1127,7 +1097,7 @@
     const BG_STORAGE_KEY = 'park_pass_journal_custom_bg_v1';
 
     const SUPABASE_URL = 'https://svdpfyttrtssvyqspmxm.supabase.co';
-    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN2ZHBmeXR0cnRzc3Z5cXNwbXhtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMTc1MDUsImV4cCI6MjExMjg5MzUwNX0.Q8acDRoyUQj4lwqR8QR0eA-Xa-VaxjlniKcMV4-tTvA';
+    const SUPABASE_KEY = 'sb_publishable_fHOX_kxAnZbgQqF7o_EuPw_WcRqNjSv';
     const CLOUD_TABLE = 'park_pass_store';
 
     const sb = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -1306,7 +1276,7 @@
     ];
 
     function sanitizeSpaceId(raw) {
-      const cleaned = String(raw || '').trim().replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40);
+      const cleaned = String(raw || '').trim().replace(/[^a-zA-Z0-9]/g, '').slice(0, 12);
       return cleaned || DEFAULT_CLOUD_ROW_ID;
     }
 
@@ -1338,10 +1308,6 @@
 
     function closeSpaceModal() {
       document.getElementById('spaceModal').classList.remove('open');
-    }
-
-    function fillPresetSpace(id) {
-      document.getElementById('spaceIdInput').value = id;
     }
 
     async function confirmSpaceSwitch() {
@@ -1596,7 +1562,7 @@
 
     function formatMoney(num) {
       const n = Number(num) || 0;
-      return '¥' + (Number.isInteger(n) ? n : n.toFixed(1));
+      return '¥' + Math.round(n);
     }
 
     function showToast(msg) {
@@ -1646,7 +1612,7 @@
 
       document.getElementById('statVisitedCount').textContent = visitedCount;
       document.getElementById('statUnvisitedCount').textContent = unvisitedCount;
-      document.getElementById('statVisitedPrice').textContent = formatMoney(visitedPriceSum);
+      document.getElementById('statVisitedPrice').textContent = formatMoney(Math.round(visitedPriceSum));
     }
 
     function incrementVisited(id) {
@@ -1897,5 +1863,25 @@
     renderParksView();
     pullCloudParks(false);
   </script>
+<script>
+const parks2027=[{"price":"30","region":"北京市公园年票名录","name":"颐和园","uses":"联合年卡适用","rule":"2027.01.01-2028.01.31；园内另行售票景点不含；文化活动期间按园方规定入园"},{"price":"15","region":"北京市公园年票名录","name":"天坛公园","uses":"联合年卡适用","rule":"2027.01.01-2028.01.31；园内另行售票景点不含；文化活动期间按园方规定入园"},{"price":"15","region":"北京市公园年票名录","name":"北京动物园","uses":"联合年卡适用","rule":"2027.01.01-2028.01.31；园内另行售票景点不含；文化活动期间按园方规定入园"},{"price":"10","region":"北京市公园年票名录","name":"北海公园","uses":"联合年卡适用","rule":"2027.01.01-2028.01.31；园内另行售票景点不含；文化活动期间按园方规定入园"},{"price":"2","region":"北京市公园年票名录","name":"陶然亭公园","uses":"联合年卡适用","rule":"2027.01.01-2028.01.31；园内另行售票景点不含；文化活动期间按园方规定入园"},{"price":"3","region":"北京市公园年票名录","name":"中山公园","uses":"联合年卡适用","rule":"2027.01.01-2028.01.31；园内另行售票景点不含；文化活动期间按园方规定入园"},{"price":"2","region":"北京市公园年票名录","name":"玉渊潭公园","uses":"联合年卡适用","rule":"2027.01.01-2028.01.31；园内另行售票景点不含；文化活动期间按园方规定入园"},{"price":"2","region":"北京市公园年票名录","name":"景山公园","uses":"联合年卡适用","rule":"2027.01.01-2028.01.31；园内另行售票景点不含；文化活动期间按园方规定入园"},{"price":"5","region":"北京市公园年票名录","name":"国家植物园北园","uses":"联合年卡适用","rule":"2027.01.01-2028.01.31；园内另行售票景点不含；文化活动期间按园方规定入园"},{"price":"10","region":"北京市公园年票名录","name":"香山公园","uses":"联合年卡适用","rule":"2027.01.01-2028.01.31；园内另行售票景点不含；文化活动期间按园方规定入园"},{"price":"30","region":"北京市公园年票名录","name":"水立方","uses":"联合年卡适用","rule":"2027.01.01-2028.01.31；园内另行售票景点不含；文化活动期间按园方规定入园"},{"price":"2","region":"北京市公园年票名录","name":"地坛公园","uses":"联合年卡适用","rule":"2027.01.01-2028.01.31；园内另行售票景点不含；文化活动期间按园方规定入园"},{"price":"40","region":"北京市公园年票名录","name":"大观园","uses":"联合年卡适用","rule":"2027.01.01-2028.01.31；园内另行售票景点不含；文化活动期间按园方规定入园"},{"price":"6","region":"北京市公园年票名录","name":"百望山森林公园","uses":"联合年卡适用","rule":"2027.01.01-2028.01.31；园内另行售票景点不含；文化活动期间按园方规定入园"},{"price":"0.2","region":"北京市公园年票名录","name":"双秀公园","uses":"联合年卡适用","rule":"2027.01.01-2028.01.31；园内另行售票景点不含；文化活动期间按园方规定入园"},{"price":"10","region":"北京市公园年票名录","name":"北京国际雕塑公园","uses":"联合年卡适用","rule":"2027.01.01-2028.01.31；园内另行售票景点不含；文化活动期间按园方规定入园"}] .concat([{"rule":"2027.03.01-11.30国家法定节假日及连休期间持卡无效；","price":"198","name":"静之湖石涌泉汤泉","uses":"免1次","region":"昌平区"},{"rule":"2027.01.01-12.31国家法定节假日及连休期间持卡无效；团队无效；","price":"60","name":"北京后花园(白虎涧)风景区 2A","uses":"不限次","region":"昌平区"},{"rule":"2027.03.15-11.30冬季防火封山不接待；","price":"30","name":"蟒山国家森林公园 3A","uses":"不限次","region":"昌平区"},{"rule":"2027.01.01-12.31仅含日场；需携带本人有效身份证入园","price":"40","name":"居庸关长城 4A","uses":"免1次","region":"昌平区"},{"rule":"2027.01.01-12.31需携带本人有效身份证入园","price":"45","name":"长陵 5A","uses":"免1次","region":"昌平区"},{"rule":"2027.01.01-12.31需携带本人有效身份证入园","price":"35","name":"昭陵 5A","uses":"免3次","region":"昌平区"},{"rule":"2027.01.01-12.31需携带本人有效身份证入园","price":"30","name":"神路 5A","uses":"免3次","region":"昌平区"},{"rule":"2027.01.01-12.31需携带本人有效身份证入园","price":"20","name":"银山塔林 4A","uses":"免3次","region":"昌平区"},{"rule":"2027.01.01-09.19园区重大活动不可使用；","price":"19.9","name":"【新增】草莓博览园","uses":"不限次","region":"昌平区"},{"rule":"2027.01.01-08.31包含：体验荒野求生项目1次；年卡不享受开宝箱；项目体验年龄在7-38岁之间，如果人多需排队等待；成人体重85公斤以上，儿童70公斤以上，体重明显超出同龄者或严重肥胖者禁止参与； 周二、周四闭园；国家法定节假日及连休期间持卡无效；","price":"98","name":"【新增】疯狂冒险家","uses":"免1次","region":"昌平区"},{"rule":"2027.03.15-08.31五一、十一法定节假日及连休期间持卡无效","price":"59","name":"【新增】那时明月花溪谷","uses":"免5次","region":"昌平区"},{"rule":"2027.01.01-08.31","price":"39","name":"【新增】小姣龙动物乐园","uses":"免1次","region":"昌平区"},{"rule":"2027.04.01-10.31年卡仅限持卡本人使用，儿童也需持本人年卡入园； 国家法定节假日及连休期间及六一儿童节当天持卡无效；","price":"59","name":"熊猫一二三","uses":"免2次","region":"昌平区"},{"rule":"2027.04.01-10.31年卡仅限持卡本人使用，儿童也需持本人年卡入园； 国家法定节假日及连休期间及六一儿童节当天持卡无效；","price":"68","name":"袋鼠一二三","uses":"免2次","region":"昌平区"},{"rule":"2027.01.01-08.31","price":"18","name":"燕子湖自然风景区","uses":"不限次","region":"昌平区"},{"rule":"2027.01.01-06.30仅含首道门票，不含二次付费项目；用户须到竹林温泉前台核销并领取更衣柜钥匙和浴巾；团队无效； 国家法定节假日及连休期间持卡无效；","price":"150","name":"龙脉温泉竹林汤泉 4A","uses":"免1次","region":"昌平区"},{"rule":"2027.01.01-05.31","price":"30","name":"小汤山农业园","uses":"不限次","region":"昌平区"},{"rule":"2027.01.01-08.31限3小时(超时按门市价自付)含射箭体验一次，自带或现场购买防滑袜，如在场馆产生其他消费需自行付费。年卡仅限本人使用，儿童也需持本人年卡入园；空翻、练习板、蹦床教学等风险专业动作不能使用；每人须缴纳5元/人个人保险，当天有效； 国家法定节假日及连休期间持卡无效；","price":"138","name":"造梦空间蹦床乐园设备维护工作日不营业（节假日调休的上班周末同样闭园）由于兰各庄村东门施工道路封闭，来客请走南门","uses":"免1次","region":"昌平区"},{"rule":"2027.04.01-10.31国家法定节假日及连休期间持卡无效；","price":"30","name":"大岭沟猕猴桃谷 3A","uses":"不限次","region":"昌平区"},{"rule":"2027.04.01-10.31","price":"15","name":"虎峪风景区 2A","uses":"不限次","region":"昌平区"},{"rule":"2027.05.01-10.31","price":"15","name":"大杨山森林公园 2A","uses":"不限次","region":"昌平区"},{"rule":"2027.01.01-12.31","price":"25","name":"北京凤凰岭风景区 4A","uses":"免1次","region":"海淀区"},{"rule":"2027.01.01-12.31","price":"10","name":"阳台山 3A","uses":"不限次","region":"海淀区"},{"rule":"2027.01.01-12.31","price":"10","name":"西山国家森林公园 3A","uses":"不限次","region":"海淀区"},{"rule":"2027.01.01-12.31平日不可使用；周末及法定节假日可用（上班调休日除外）； 含参观皮影艺术馆(北京龙在天皮影博物馆，山海经皮影博物馆，一带一路皮影艺术馆，中国传统故事皮影博物馆)及观看皮影戏一场（10:00和14:00两场演出选一场）","price":"100","name":"京西皮影非遗园","uses":"不限次","region":"海淀区"},{"rule":"2027.01.01-09.30周一闭馆","price":"30","name":"【新增】燕京八绝博物馆","uses":"不限次","region":"石景山区"},{"rule":"2027.01.01-08.31限时90分钟，免护具租赁费用","price":"120","name":"【新增】启迪冰雪体育中心","uses":"免1次","region":"石景山区"},{"rule":"【提前接待】2027.01.01-06.30仅含云顶观景平台和斜行电梯；","price":"58","name":"首钢大跳台","uses":"免1次","region":"石景山区"},{"rule":"2027.01.01-03.31周一闭馆；工作日上午闭园不接待； 3周岁(不含)以上需购票入园，不满16周岁或60周岁以上游客需由监护人陪同入园；包","price":"139","name":"首钢一高炉·SoReal科幻乐园","uses":"免1次","region":"石景山区"},{"rule":"2027.05.01-10.31飞越世界/地球保卫战/飞越清明上河图三选一免费体验1次；含石景山游乐园大门票（10元/人），需在南门飞览天下处换票（换票时间9:00-16:00）； 园内举行大型活动不接待（活动以景区公示为准）； 周一闭馆；国家法定节假日及连休期间不可使用；","price":"88","name":"【新增】石景山游乐园-飞越清明上河图 4A","uses":"免1次(3选1)","region":"石景山区"},{"rule":"","price":"","name":"【新增】石景山游乐园-地球保卫战4A","uses":"","region":"石景山区"},{"rule":"","price":"","name":"石景山游乐园-飞越世界 4A","uses":"","region":"石景山区"},{"rule":"2027.01.01-06.30国家法定节假日及连休期间不可使用；","price":"80","name":"【新增】穿越中国体验馆（王府井喜悦店）","uses":"免1次","region":"东城区"},{"rule":"2027.01.01-12.31","price":"10","name":"【新增】明城墙遗址公园 4A","uses":"不限次","region":"东城区"},{"rule":"2027.01.01-10.31每周一和第二个完整周的周二闭馆；须持本人有效证件入园；年卡不含付费项目","price":"80","name":"【新增】索尼探梦（隆福寺店）","uses":"免1次","region":"东城区"},{"rule":"2027.01.01-04.30接待时间：10:00-18:30；年卡包含游龙追月VR体验1次，不含换装体验及门票外额外消费；需交1元/人/次一次性面罩费用；请持本人有效证件前往，此卡仅限于本人使用； 国家法定节假日及连休期间不可使用；","price":"198","name":"前门之夜科技体验馆","uses":"免1次","region":"东城区"},{"rule":"2027.01.01-12.31","price":"10","name":"纪晓岚故居","uses":"不限次","region":"西城区"},{"rule":"2027.01.01-12.31一对一免费课1次（40分钟）；不含二次","price":"228","name":"燕赵武术馆（白纸坊店）","uses":"免1次","region":"西城区"},{"rule":"2027.01.01-06.30影片共13选1观看（浪浪山小妖怪:幻境奇旅、火星营救、唐朝诡事录·西行、遇见东坡、地心游记、太空奥德赛、宇宙猜想·启程星际探索前传、雨林奇遇、昆仑迷宫、末日历险、深海奇遇、MRCS、时空谜局·恐龙危机），可选影片以当日现场排片为准；仅周二到周日10:00-18:30使用； 国家法定节假日及连休期间不可使用；","price":"158","name":"【新增】798超维视界·VR院线-浪浪山小妖怪:幻境奇旅","uses":"免1次(13选1)","region":"朝阳区"},{"rule":"","price":"","name":"【新增】798超维视界·VR院线-火星营救","uses":"","region":"朝阳区"},{"rule":"","price":"","name":"【新增】798超维视界·VR院线-唐朝诡事录·西行","uses":"","region":"朝阳区"},{"rule":"","price":"","name":"【新增】798超维视界·VR院线-遇见东坡","uses":"","region":"朝阳区"},{"rule":"2027.01.01-12.31","price":"30","name":"【新增】汽车博物馆 4A","uses":"免1次","region":"丰台区"},{"rule":"2027.01.01-02.28【27.3.1-27.11.30期间持卡优惠】可享入园1次特惠价25元/人/卡(原价49.9元/人)","price":"49.9","name":"【新增】杰嘉花乐园（冰雪）","uses":"不限次","region":"丰台区"},{"rule":"2027.01.01-08.31","price":"58","name":"绿野仙踪郊野乐园","uses":"不限次","region":"丰台区"},{"rule":"2027.01.01-08.31仅含首道门票，不含二次付费项目；用户须到酒店温泉前台办理入园；仅包含夜场温泉水世界(17:00-22:00)；1米2(含)以下儿童免费(1米2以上全票)，一名成人限携一名免票儿童；","price":"268","name":"瑞麟湾度假酒店温泉","uses":"免1次","region":"顺义区"},{"rule":"2027.01.01-09.30","price":"50","name":"【新增】一朵萌云宠物乐园","uses":"免2次","region":"顺义区"},{"rule":"2027.03.15-11.15","price":"29.9","name":"【新增】神鹿森林公园","uses":"不限次","region":"顺义区"},{"rule":"2027.01.01-02.28仅夜场可用（17:30-21:30）；除夕闭园不接待； 包含门票、雪鞋、雪板、雪仗、魔毯、缆车、雪道的使用。滑雪需缴纳300元押金，如有其他租赁项目由押金中扣除。滑雪者进入雪道需佩带头盔，需自戴滑雪专用头盔或现场租赁30元/顶/次；","price":"128","name":"莲花山滑雪场","uses":"免1次","region":"顺义区"},{"rule":"2027.01.01-08.30仅限18周岁以下儿童持本人年卡游玩，家长可持年卡陪同入园，无年卡家长需购买50元入园门票，单独成人儿童不接待，儿童成人均需刷本人年卡核销入园；","price":"90","name":"考拉大冒险","uses":"免1次","region":"顺义区"},{"rule":"2027.01.01-08.31冬季闭园不接待；年卡仅限本人使用，儿童也需持本人年卡入园；","price":"180","name":"未来亲子网绳乐园","uses":"免1次","region":"顺义区"},{"rule":"2027.01.01-12.31；","price":"50","name":"【新增】野鸭湖 4A","uses":"免1次","region":"延庆区"},{"rule":"2027.01.01-12.31春节、清明、五一、十一法定节假日及连休期间持卡无效 ；","price":"55","name":"古崖居 3A","uses":"不限次","region":"延庆区"},{"rule":"2027.01.01-12.31","price":"38","name":"碓臼石 3A","uses":"不限次","region":"延庆区"},{"rule":"2027.01.01-12.31春节活动期间不可用，具体日期以景区公示为准，咨询电话010-69091290","price":"70","name":"【新增】冶仙塔 3A","uses":"免1次","region":"密云区"},{"rule":"2027.04.01-11.15","price":"90","name":"【新增】云峰山自然风景区","uses":"不限次","region":"密云区"},{"rule":"2027.05.01-10.31","price":"40","name":"雾灵西峰 3A","uses":"不限次","region":"密云区"},{"rule":"2027.01.01-12.31夜场无效；需持本人身份证在票务中心2号、3号窗口刷卡换票","price":"45","name":"慕田峪长城 5A","uses":"免1次","region":"密云区"},{"rule":"2027.04.01-10.31","price":"79","name":"石门山景区 3A","uses":"不限次","region":"密云区"},{"rule":"","price":"","name":"探险星球成长乐园","uses":"","region":"密云区"},{"rule":"2027.01.01-08.30年卡包含暗河船票1次，需到售票窗口刷卡换纸质票入园，本景区属溶洞景点，不支持即时检票进洞，游览高峰期排队等候时间可达半小时左右；团队无效； 春节、清明、五一节假日及连休期间持卡无效；","price":"65","name":"银狐洞","uses":"免1次","region":"房山区"},{"rule":"2027.04.01-10.31","price":"60","name":"【新增】圣莲山 4A","uses":"不限次","region":"房山区"},{"rule":"2027.04.01-11.15实际开闭园以景区官方公告为准","price":"60","name":"【新增】北京乐谷 3A","uses":"不限次","region":"房山区"},{"rule":"2027.04.01-10.088:00-15:00；年卡含铁索桥","price":"75","name":"孤山寨 4A","uses":"免1次","region":"房山区"},{"rule":"2027.01.01-09.30国家法定节假日及连休期间持卡无效","price":"40","name":"【新增】妙峰山 3A","uses":"不限次","region":"门头沟区"},{"rule":"2027.04.28-10.15","price":"40","name":"门头沟百花山 3A","uses":"免1次","region":"门头沟区"},{"rule":"2027.04.01-10.31五一、端午、中秋、国庆节假日及连休期间持卡无效；","price":"40","name":"南石洋大峡谷 3A","uses":"免1次","region":"门头沟区"},{"rule":"2027.01.01-12.31","price":"20","name":"京西古道","uses":"不限次","region":"门头沟区"},{"rule":"2027.03.01-10.31仅含首道门票，不含二次消费项目","price":"158","name":"【新增】京东石林峡 4A","uses":"免1次","region":"平谷区"},{"rule":"2027.05.01-10.31国家法定节假日及连休期间持卡无效","price":"40","name":"【新增】金海湖 4A","uses":"不限次","region":"平谷区"},{"rule":"2027.01.01-08.31春节可用； 元旦、清明节、劳动节、端午节、中秋节、国庆节法定节假日及连休期间持卡无效","price":"80","name":"京东大溶洞 4A","uses":"免1次","region":"平谷区"},{"rule":"2027.01.01-10.31","price":"98","name":"唐人坊人偶艺术博物馆","uses":"不限次","region":"通州区"},{"rule":"2027.01.01-12.31","price":"60","name":"世界月季主题公园","uses":"不限次","region":"大兴区"},{"rule":"2027.01.01-12.31接待时间08:00-11:00、13:00-16:00；凭本人成年身份证可免费领取白酒一瓶(免1次)","price":"60","name":"北京南路烧酒文化博物馆","uses":"不限次","region":"大兴区"},{"rule":"2027.01.01-08.31从售票口步行区检票入园；不含自驾区；不含园区猛兽车；步行区步行游览，包含草食区小火车乘坐，不能自带投喂食品；国家法定节假日及连休期间不可使用；","price":"160","name":"【新增】天津野生动物园 4A","uses":"免1次","region":"天津"},{"rule":"2027.01.01-12.31","price":"60","name":"【新增】萨马兰奇纪念馆 4A","uses":"免1次","region":"天津"},{"rule":"2027.01.01-12.31需到独乐寺旅游接待处换票；最晚入园时间16:00；独乐寺/蓟州文庙/蓟州白塔寺/鲁班庙4个景区套票仅限当日合并使用；","price":"50","name":"独乐寺 4A","uses":"免1次","region":"天津"},{"rule":"","price":"","name":"蓟州文庙","uses":"","region":"天津"},{"rule":"","price":"","name":"蓟州白塔寺","uses":"","region":"天津"},{"rule":"","price":"","name":"鲁班庙","uses":"","region":"天津"},{"rule":"2027.04.01-08.31","price":"90","name":"【新增】云溪仙峡谷（白蛇谷）","uses":"不限次","region":"天津"},{"rule":"2027.03.01-10.31仅含门票，不含宠物食和穿越丛林油桶小火车等二消费项目；为了动物安全，不可投喂自带食物","price":"40","name":"【新增】天津绵羊牧场户外乐园","uses":"免3次","region":"天津"},{"rule":"2027.01.01-12.31","price":"100","name":"【新增】天津时代纪念馆","uses":"不限次","region":"天津"},{"rule":"2027.01.01-12.31","price":"","name":"【新增】五十六个民族非遗保护传承中心","uses":"不限次","region":"天津"},{"rule":"2027.01.01-12.318:30-16:00","price":"25","name":"杨柳古镇石家大院 4A","uses":"不限次","region":"天津"},{"rule":"2027.01.01-12.318:30-16:00","price":"10","name":"杨柳青年画馆","uses":"不限次","region":"天津"},{"rule":"2027.01.01-09.308:30-16:30","price":"30","name":"杨柳青民俗文化馆","uses":"不限次","region":"天津"},{"rule":"2027.01.01-12.31庙会期间和重大活动不接待","price":"60","name":"精武门中华武林园 4A","uses":"不限次","region":"天津"},{"rule":"2027.01.01-12.31冬季部分设施关闭不开放","price":"58","name":"【新增】海坨山谷旅游度假区","uses":"不限次","region":"张家口"},{"rule":"2027.01.01-08.31仅限11:00和15:30两个固定时段使用（不含酒水）其他时间段无效； 春节法定节假日及连休期间及酒庄特殊情况不接待","price":"100","name":"【新增】桑干酒庄","uses":"不限次","region":"张家口"},{"rule":"2027.05.01-10.07","price":"40","name":"【新增】安家沟","uses":"不限次","region":"张家口"},{"rule":"2027.01.01-12.31仅包含看台区观览票，但持卡购买国家跳台滑雪中心（雪如意）观光缆车+顶峰观览+冬奥展馆门票享受8折优惠","price":"20","name":"【新增】雪如意看台区观览票","uses":"不限次","region":"张家口"},{"rule":"2027.05.01-10.10","price":"10","name":"【新增】水窑沟","uses":"不限次","region":"张家口"},{"rule":"2027.05.01-08.31","price":"89.9","name":"【新增】草原神画","uses":"不限次","region":"张家口"},{"rule":"2027.01.01-12.31","price":"13","name":"大境门（登长城）4A","uses":"不限次","region":"张家口"},{"rule":"2027.01.01-12.318:30-16:30；冬季闭园；1.2米以下儿童及70周岁以上老年人免费； 正月初一到初九、清明桃花节（2027.4.5-4.15）、五一法定节假日及连休期间持卡无效","price":"54","name":"鸡鸣山 4A","uses":"不限次","region":"张家口"},{"rule":"2027.01.01-12.31","price":"20","name":"国玉陶瓷文化园 3A","uses":"不限次","region":"张家口"},{"rule":"2027.05.01-10.07","price":"45","name":"【新增】清泉山 5A","uses":"不限次","region":"保定"},{"rule":"2027.01.01-12.31冬季闭园安排以景区实际公告为准；包含：大门票、高空吊桥、彩虹滑道蹦床","price":"60","name":"【新增】神泉山","uses":"不限次","region":"保定"},{"rule":"2027.01.01-12.31","price":"30","name":"【新增】华峪山庄景区 3A","uses":"不限次","region":"保定"},{"rule":"2027.01.01-06.30营业时间6:30-17:00；统一在综合服务区游客中心刷卡换票；6人（含）以上团队无效","price":"108","name":"清西陵—泰陵 5A","uses":"免1次","region":"保定"},{"rule":"2027.01.01-06.30营业时间6:30-17:00；统一在综合服务区游客中心刷卡换票；6人（含）以上团队无效","price":"108","name":"清西陵—崇陵 5A","uses":"免1次","region":"保定"},{"rule":"2027.01.01-06.30营业时间6:30-17:00；统一在综合服务区游客中心刷卡换票；6人（含）以上团队无效","price":"108","name":"清西陵—昌西陵 5A","uses":"免1次","region":"保定"},{"rule":"2027.01.01-06.30营业时间6:30-17:00；统一在综合服务区游客中心刷卡换票；6人（含）以上团队无效","price":"108","name":"清西陵—慕陵 5A","uses":"免1次","region":"保定"},{"rule":"2027.01.01-06.30营业时间6:30-17:00；统一在综合服务区游客中心刷卡换票；6人（含）以上团队无效","price":"108","name":"清西陵—永福寺 5A","uses":"免1次","region":"保定"},{"rule":"2027.01.01-12.31","price":"30","name":"腰山王氏庄园 3A","uses":"不限次","region":"保定"},{"rule":"2027.05.01-10.30五一、十一、中秋、端午法定节假日及连休期间持卡无效； 团队无效","price":"45","name":"云蒙山皇家森林公园 3A","uses":"不限次","region":"保定"},{"rule":"2027.01.01-05.31","price":"38","name":"刘伶醉景区","uses":"不限次","region":"保定"},{"rule":"2027.01.01-12.31","price":"40","name":"曲阳北岳庙 4A","uses":"不限次","region":"保定"},{"rule":"2027.01.01-12.31","price":"25","name":"雄安保府酒文化园 3A","uses":"不限次","region":"保定"},{"rule":"2027.01.01-08.31普陀宗乘之庙/须弥福寿之庙2个景区套票仅限当日合并使用； 需携带本人身份证原件入园","price":"60","name":"【新增】普陀宗乘之庙（小布达拉宫） 5A","uses":"免1次","region":"承德"},{"rule":"","price":"","name":"【新增】须弥福寿之庙（班禅行宫） 5A","uses":"","region":"承德"},{"rule":"2027.01.01-08.31需携带本人身份证原件入园","price":"60","name":"金山岭长城 5A","uses":"免1次","region":"承德"},{"rule":"2027.05.01-08.31","price":"40","name":"【新增】丰宁陌上花开","uses":"不限次","region":"承德"},{"rule":"2027.04.02-08.31","price":"60","name":"【新增】天子山风景区","uses":"不限次","region":"承德"},{"rule":"2027.05.01-10.06","price":"30","name":"白云古洞 4A","uses":"不限次","region":"承德"},{"rule":"2027.05.01-10.06","price":"30","name":"佛珠洞冰臼公园 3A","uses":"不限次","region":"承德"},{"rule":"2027.05.01-10.06","price":"30","name":"九龙松 2A","uses":"不限次","region":"承德"},{"rule":"2027.05.01-10.10","price":"30","name":"甘露禅院 2A","uses":"不限次","region":"承德"},{"rule":"2027.01.01-12.31每人须缴纳15元/人个人保险，当天有效","price":"39.9","name":"【新增】东方巨龟苑 4A","uses":"不限次","region":"石家庄"},{"rule":"2027.01.01-12.31","price":"50","name":"秋山风景区 4A","uses":"不限次","region":"石家庄"},{"rule":"2027.03.15-11.15","price":"40","name":"藤龙山 4A","uses":"不限次","region":"石家庄"},{"rule":"2027.01.01-12.31","price":"60","name":"黄金寨原生态旅游区 4A","uses":"不限次","region":"石家庄"},{"rule":"2027.01.01-12.31","price":"60","name":"王母山风景区 4A","uses":"不限次","region":"石家庄"},{"rule":"2027.01.01-12.31","price":"65","name":"黑山大峡谷 4A","uses":"不限次","region":"石家庄"},{"rule":"2027.01.01-12.31","price":"15","name":"伏羲台 3A","uses":"不限次","region":"石家庄"},{"rule":"2027.01.01-12.31","price":"60","name":"迪山云顶风景区","uses":"不限次","region":"石家庄"},{"rule":"2027.01.01-12.31","price":"25","name":"秦皇古驿道","uses":"不限次","region":"石家庄"},{"rule":"2027.01.01-12.31","price":"80","name":"民族风情园","uses":"不限次","region":"石家庄"},{"rule":"2027.01.01-12.31","price":"40","name":"【新增】南大港湿地 4A","uses":"不限次","region":"沧州"},{"rule":"2027.01.01-09.30","price":"50","name":"【新增】黄骅港金沙滩","uses":"不限次","region":"沧州"},{"rule":"2027.01.01-12.31景区仅限当日合并使用，不可拆分使用；十一法定节假日及调休期间不可使用","price":"108","name":"广平府署 5A","uses":"免1次","region":"邯郸"},{"rule":"","price":"","name":"广府古城墙 5A","uses":"","region":"邯郸"},{"rule":"","price":"","name":"杨露禅故居 5A","uses":"","region":"邯郸"},{"rule":"","price":"","name":"武禹襄故居 5A","uses":"","region":"邯郸"},{"rule":"","price":"","name":"弘济桥 5A因维修暂时闭园","uses":"","region":"邯郸"},{"rule":"2027.01.01-09.30","price":"50","name":"【新增】黄骅港金沙滩","uses":"不限次","region":"邯郸"},{"rule":"2027.01.01-12.31","price":"30","name":"【新增】孙敬学堂 5A","uses":"免1次","region":"衡水"},{"rule":"2027.01.01-12.31","price":"30","name":"【新增】古城墙遗址 5A","uses":"免1次","region":"衡水"},{"rule":"2027.01.01-12.31","price":"30","name":"【新增】樱花岛 5A","uses":"免1次","region":"衡水"}]), colors27=["#5A8F7B","#5E879E","#B98A56","#A97284","#74945A"], stateKey27="park_pass_2027_visits_v1";
+function visits27(){try{return JSON.parse(localStorage.getItem(stateKey27)||"{}")}catch(e){return {}}}
+function latestDate27(rule){const re=/(20\d{2})[.\/-](\d{1,2})[.\/-](\d{1,2})\s*[-–~至到]\s*(?:(20\d{2})[.\/-])?(\d{1,2})[.\/-](\d{1,2})/g;const a=[...String(rule||"").matchAll(re)];if(!a.length)return "";const m=a[a.length-1],y=m[4]||m[1];return y+"-"+String(+m[5]).padStart(2,"0")+"-"+String(+m[6]).padStart(2,"0")}
+function saveVisit27(id,delta){let s=visits27();s[id]=Math.max(0,(s[id]||0)+delta);localStorage.setItem(stateKey27,JSON.stringify(s));renderParks2027()}
+function renderParks2027(){const s=visits27(), regions=[...new Set(parks2027.map(p=>p.region))], scope=document.getElementById("scopeSelect2027"), filter=document.getElementById("filterRegion2027"), old1=scope.value,old2=filter.value;scope.innerHTML='<option value="ALL">全部地区游览进度 ▾</option>'+regions.map(r=>`<option>${r}</option>`).join("");filter.innerHTML='<option value="ALL">全部地区</option>'+regions.map(r=>`<option>${r}</option>`).join("");scope.value=regions.includes(old1)?old1:"ALL";filter.value=regions.includes(old2)?old2:"ALL";const base=scope.value==="ALL"?parks2027:parks2027.filter(p=>p.region===scope.value),done=base.filter((p,i)=>(s[p.name+"_"+i]||0)>0).length,total=base.length,count=base.reduce((n,p,i)=>n+(s[p.name+"_"+i]||0),0);document.getElementById("progressBarDone2027").style.width=(total?done/total*100:0)+"%";document.getElementById("visitedFraction2027").textContent=`已去过 ${done} / ${total}（累计 ${count} 次）`;document.getElementById("visitedCount2027").textContent=done;document.getElementById("unvisitedCount2027").textContent=total-done;document.getElementById("totalCount2027").textContent="¥"+base.reduce((sum,p,i)=>sum+(Number(p.price)||0)*(s[p.name+"_"+i]||0),0).toFixed(1).replace(/\\.0$/,"");let list=parks2027.map((p,i)=>({...p,_i:i,_vis:s[p.name+"_"+i]||0}));const kw=document.getElementById("searchInput2027").value.trim().toLowerCase(),reg=filter.value,vf=document.getElementById("filterVisit2027").value,sort=document.getElementById("filterSort2027").value;list=list.filter(p=>(reg==="ALL"||p.region===reg)&&(vf==="ALL"||(vf==="visited"&&p._vis>0)||(vf==="unvisited"&&p._vis===0))&&(!kw||`${p.name} ${p.region} ${p.rule} ${p.price}`.toLowerCase().includes(kw)));if(sort==="latestVisitAsc")list.sort((a,b)=>(latestDate27(a.rule)||"9999-12-31").localeCompare(latestDate27(b.rule)||"9999-12-31"));if(sort==="latestVisitDesc")list.sort((a,b)=>(latestDate27(b.rule)||"0000-01-01").localeCompare(latestDate27(a.rule)||"0000-01-01"));if(sort==="priceDesc")list.sort((a,b)=>(Number(b.price)||0)-(Number(a.price)||0));if(sort==="priceAsc")list.sort((a,b)=>(Number(a.price)||0)-(Number(b.price)||0));if(sort==="region")list.sort((a,b)=>a.region.localeCompare(b.region,"zh-CN"));document.getElementById("visibleCount2027").textContent=`${list.length} 项`;let prev=null,parts=[];list.forEach(p=>{if(prev!==null&&p.region!==prev)parts.push(`<div class="region-break-spacer"><span class="region-break-label">${p.region}</span></div>`);prev=p.region;parts.push(`<article class="park-card"><div class="card-cover" style="background:linear-gradient(135deg,${colors27[p._i%5]},#8CB0A2)"><div class="card-top-line"><span class="card-region">${p.region}</span><span class="card-price-tag">${p.price?"¥"+p.price:"票价见手册"}</span></div><div class="park-name-btn" style="text-decoration:none;cursor:default">${p.name}</div></div><div class="card-body"><div><div class="card-meta"><strong>使用次数：</strong>${p.uses||"见规则"}</div><div class="card-meta"><strong>可用时间：</strong>${p.rule.match(/2027[.年/-].{0,20}/)?.[0]||"详见规则"}</div><div class="card-meta"><strong>地址：</strong></div><div class="card-note" style="display:block;-webkit-line-clamp:unset">${p.rule||"按使用须知及景区公告执行"}</div></div><div class="visit-toggle-group"><button class="visit-btn ${p._vis>0?"selected-visited":""}" onclick="saveVisit27('${p.name.replace(/'/g,"\\'")}_${p._i}',1)">${p._vis>0?`已去过×${p._vis}`:"已去过"}</button><button class="visit-btn ${p._vis===0?"selected-unvisited":""}" onclick="saveVisit27('${p.name.replace(/'/g,"\\'")}_${p._i}',-1)">未去过</button></div></div></article>`)});document.getElementById("cardsGrid2027").innerHTML=parts.join("")||'<div style="grid-column:1/-1;text-align:center;padding:32px">没有符合条件的景区</div>'}
+renderParks2027();
+</script>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
+
+
+
