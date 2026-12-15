@@ -173,11 +173,22 @@
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
     }
 
     .btn-ghost:hover {
       border-color: var(--primary);
       color: var(--primary);
+    }
+
+    .space-chip {
+      max-width: 112px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--primary);
+      font-weight: 700;
     }
 
     .hero-card {
@@ -376,6 +387,9 @@
       .controls-row {
         width: 100%;
         flex-basis: 100%;
+      }
+      .space-chip {
+        max-width: 78px;
       }
       .hero-card {
         margin-top: 10px;
@@ -781,6 +795,36 @@
       font-family: inherit;
     }
 
+    .form-hint {
+      font-size: 11.5px;
+      color: var(--text-sub);
+      margin-top: 5px;
+      line-height: 1.45;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .preset-tag {
+      border: 1px solid var(--border);
+      background: var(--bg-paper);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 99px;
+      cursor: pointer;
+    }
+
+    .preset-tag:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
     .modal-footer {
       display: flex;
       justify-content: flex-end;
@@ -861,6 +905,10 @@
           </div>
 
           <div class="top-actions">
+            <button type="button" class="btn-ghost" onclick="openSpaceModal()" title="切换云端记录空间 ID（一人一行，互不覆盖）">
+              <span>空间:</span>
+              <span class="space-chip" id="currentSpaceLabel">main_2026</span>
+            </button>
             <span class="sync-badge" id="syncStatusWrap" title="Supabase 云端同步状态">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
@@ -985,6 +1033,30 @@
     </div>
   </main>
 
+  <div class="modal-overlay" id="spaceModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 style="font-size: 17px; font-weight: 800;">切换云端记录空间</h3>
+        <button class="close-btn" onclick="closeSpaceModal()">&times;</button>
+      </div>
+      <div class="form-group">
+        <label>当前设备记录 ID（Row ID）</label>
+        <input type="text" id="spaceIdInput" class="form-control" placeholder="例如 main_2026 或 friend_a_2026" />
+        <p class="form-hint">
+          不同空间 ID 对应 Supabase <code>park_pass_store</code> 中独立的一行记录，互不覆盖。你在手机、iPad、电脑上都填 <code>main_2026</code> 即可多端同步；给朋友填他自己的专属名称即可各自记录。
+        </p>
+        <div class="preset-row">
+          <button type="button" class="preset-tag" onclick="fillPresetSpace('main_2026')">我的主空间 (main_2026)</button>
+          <button type="button" class="preset-tag" onclick="fillPresetSpace('friend_a_2026')">朋友示例 (friend_a_2026)</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-outline" onclick="closeSpaceModal()">取消</button>
+        <button type="button" class="btn-primary" onclick="confirmSpaceSwitch()">切换并同步</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal-overlay" id="parkModal">
     <div class="modal-card">
       <div class="modal-header">
@@ -1049,13 +1121,14 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
-    const STORAGE_KEY = 'park_pass_journal_2026_muted_v6';
+    const DEFAULT_CLOUD_ROW_ID = 'main_2026';
+    const ACTIVE_SPACE_KEY = 'park_pass_active_space_v1';
+    const STORAGE_PREFIX = 'park_pass_journal_2026_space_';
     const BG_STORAGE_KEY = 'park_pass_journal_custom_bg_v1';
 
     const SUPABASE_URL = 'https://svdpfyttrtssvyqspmxm.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_fHOX_kxAnZbgQqF7o_EuPw_WcRqNjSv';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN2ZHBmeXR0cnRzc3Z5cXNwbXhtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMTc1MDUsImV4cCI6MjExMjg5MzUwNX0.Q8acDRoyUQj4lwqR8QR0eA-Xa-VaxjlniKcMV4-tTvA';
     const CLOUD_TABLE = 'park_pass_store';
-    const CLOUD_ROW_ID = 'main_2026';
 
     const sb = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -1232,8 +1305,62 @@
       { id: 'P-139', region: '邯郸', name: '广平府署5A+广府古城墙5A+杨露禅故居5A+武禹襄故居5A+弘济桥 5A', price: 198, schedule: '08:30-17:00 (2026.1.1-12.31)', address: '河北省邯郸市永年区广府镇', visits: 0, selectionState: 'none', theme: 'mist', note: '免1次；仅限当日合并使用，十一节假日及调休不可用' }
     ];
 
-    let state = loadState();
+    function sanitizeSpaceId(raw) {
+      const cleaned = String(raw || '').trim().replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40);
+      return cleaned || DEFAULT_CLOUD_ROW_ID;
+    }
+
+    function getActiveSpaceId() {
+      try {
+        const saved = localStorage.getItem(ACTIVE_SPACE_KEY);
+        return sanitizeSpaceId(saved || DEFAULT_CLOUD_ROW_ID);
+      } catch (e) {
+        return DEFAULT_CLOUD_ROW_ID;
+      }
+    }
+
+    let currentSpaceId = getActiveSpaceId();
+    let state = loadState(currentSpaceId);
     let currentYear = '2026';
+
+    function updateSpaceUI() {
+      const el = document.getElementById('currentSpaceLabel');
+      if (el) {
+        el.textContent = currentSpaceId;
+        el.title = `当前空间: ${currentSpaceId}`;
+      }
+    }
+
+    function openSpaceModal() {
+      document.getElementById('spaceIdInput').value = currentSpaceId;
+      document.getElementById('spaceModal').classList.add('open');
+    }
+
+    function closeSpaceModal() {
+      document.getElementById('spaceModal').classList.remove('open');
+    }
+
+    function fillPresetSpace(id) {
+      document.getElementById('spaceIdInput').value = id;
+    }
+
+    async function confirmSpaceSwitch() {
+      const inputVal = document.getElementById('spaceIdInput').value;
+      const nextSpace = sanitizeSpaceId(inputVal);
+      if (!String(inputVal || '').trim()) {
+        showToast('空间 ID 不能为空，已使用默认空间');
+      }
+      currentSpaceId = nextSpace;
+      try {
+        localStorage.setItem(ACTIVE_SPACE_KEY, currentSpaceId);
+      } catch (e) {}
+      updateSpaceUI();
+      closeSpaceModal();
+      state = loadState(currentSpaceId);
+      renderParksView();
+      showToast(`已切换到空间「${currentSpaceId}」`);
+      await pullCloudParks(false);
+    }
 
     function setSyncStatus(text) {
       const el = document.getElementById('syncStatusText');
@@ -1298,9 +1425,13 @@
       };
     }
 
-    function loadState() {
+    function getSpaceStorageKey(spaceId) {
+      return `${STORAGE_PREFIX}${spaceId}_v1`;
+    }
+
+    function loadState(spaceId = currentSpaceId) {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(getSpaceStorageKey(spaceId));
         if (raw) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed.parks)) {
@@ -1311,12 +1442,15 @@
       return { parks: INITIAL_PARKS_2026.map(normalizeParkItem) };
     }
 
-    function saveLocalState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    function saveLocalState(spaceId = currentSpaceId) {
+      try {
+        localStorage.setItem(getSpaceStorageKey(spaceId), JSON.stringify(state));
+      } catch (e) {}
     }
 
     async function pushCloudParks(showSuccessToast = false) {
-      saveLocalState();
+      const targetSpace = currentSpaceId;
+      saveLocalState(targetSpace);
       if (!sb) {
         setSyncStatus('仅本地缓存');
         return;
@@ -1327,23 +1461,26 @@
           .from(CLOUD_TABLE)
           .upsert(
             {
-              id: CLOUD_ROW_ID,
+              id: targetSpace,
               payload: state,
               updated_at: new Date().toISOString()
             },
             { onConflict: 'id' }
           );
         if (error) throw error;
+        if (targetSpace !== currentSpaceId) return;
         const timeStr = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
         setSyncStatus(`已同步 ${timeStr}`);
         if (showSuccessToast) showToast('已同步到云端');
       } catch (err) {
+        if (targetSpace !== currentSpaceId) return;
         setSyncStatus('云端保存失败（已存本地）');
         showToast('云端同步失败，已暂存本地');
       }
     }
 
     async function pullCloudParks(showFeedbackToast = false) {
+      const targetSpace = currentSpaceId;
       if (!sb) {
         setSyncStatus('仅本地缓存');
         return;
@@ -1353,13 +1490,14 @@
         const { data, error } = await sb
           .from(CLOUD_TABLE)
           .select('payload, updated_at')
-          .eq('id', CLOUD_ROW_ID)
+          .eq('id', targetSpace)
           .maybeSingle();
         if (error) throw error;
+        if (targetSpace !== currentSpaceId) return;
 
         if (data && data.payload && Array.isArray(data.payload.parks) && data.payload.parks.length > 0) {
           state = { parks: data.payload.parks.map(normalizeParkItem) };
-          saveLocalState();
+          saveLocalState(targetSpace);
           renderParksView();
           const timeStr = data.updated_at
             ? new Date(data.updated_at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
@@ -1371,6 +1509,7 @@
           if (showFeedbackToast) showToast('已初始化云端数据');
         }
       } catch (err) {
+        if (targetSpace !== currentSpaceId) return;
         setSyncStatus('云端连接异常（使用本地数据）');
         if (showFeedbackToast) showToast('云端同步失败，请检查表权限策略');
       }
@@ -1712,7 +1851,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'park-pass-2026-backup.json';
+      a.download = `park-pass-${currentSpaceId}-backup.json`;
       a.click();
       URL.revokeObjectURL(url);
       showToast('已导出 JSON 备份');
@@ -1753,6 +1892,7 @@
       return String(str).replace(/'/g, '&#39;').replace(/"/g, '&quot;');
     }
 
+    updateSpaceUI();
     applySavedBackground();
     renderParksView();
     pullCloudParks(false);
