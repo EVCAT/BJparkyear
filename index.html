@@ -1,0 +1,1761 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>公园年票游览与门票统计手帐</title>
+  <style>
+    :root {
+      --bg-paper: #FAF7F0;
+      --bg-card: #FFFFFF;
+      --bg-muted: #F1EDE2;
+      --primary: #3D7A68;
+      --visited-active: #5A8F7B;
+      --unvisited-active: #6E8296;
+      --expired-bg: #E9ECEB;
+      --expired-border: #CBD2CF;
+      --expired-text: #7A827E;
+      --text-main: #242B28;
+      --text-sub: #646F6A;
+      --border: #E3DDD0;
+      --shadow: 0 4px 16px rgba(36, 43, 40, 0.05);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background-color: var(--bg-paper);
+      background-size: cover;
+      background-position: center center;
+      background-attachment: fixed;
+      color: var(--text-main);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: 64px;
+    }
+
+    body.has-custom-bg {
+      background-color: #EDE8DC;
+    }
+
+    .container {
+      max-width: 940px;
+      margin: 0 auto;
+      padding: 0 14px;
+    }
+
+    header {
+      background: rgba(250, 247, 240, 0.94);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--primary);
+      letter-spacing: 0.3px;
+    }
+
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      background: linear-gradient(135deg, #5A8F7B 0%, #6E8296 100%);
+      color: #fff;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .year-switch {
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg-muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .year-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .year-btn.active {
+      background: var(--primary);
+      color: #FFFFFF;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+      flex-wrap: wrap;
+    }
+
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      color: var(--text-sub);
+      background: var(--bg-muted);
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      border-radius: 7px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sync-badge svg {
+      color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    .btn-ghost {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 5px 9px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .hero-card {
+      margin-top: 12px;
+      background: rgba(255, 255, 255, 0.96);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
+    .hero-banner {
+      position: relative;
+      background: linear-gradient(125deg, #6A9E8B 0%, #7B9EB2 55%, #C69C6D 100%);
+      color: #fff;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .hero-bg-actions {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .bg-change-btn {
+      background: rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(6px);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      padding: 4px 9px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background-color 0.15s ease;
+    }
+
+    .bg-change-btn:hover {
+      background: rgba(255, 255, 255, 0.34);
+    }
+
+    .hero-en {
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      opacity: 0.9;
+      margin-bottom: 3px;
+      font-weight: 700;
+      padding-right: 92px;
+    }
+
+    .hero-title {
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.25;
+      padding-right: 92px;
+    }
+
+    .hero-sub {
+      font-size: 12px;
+      opacity: 0.94;
+      margin-top: 4px;
+      line-height: 1.45;
+    }
+
+    .hero-sub-line {
+      display: inline;
+    }
+
+    .hero-sub-line + .hero-sub-line::before {
+      content: "；";
+    }
+
+    .progress-section {
+      padding: 12px 14px 14px;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 7px;
+      gap: 8px;
+    }
+
+    .scope-select {
+      border: none;
+      background: none;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      cursor: pointer;
+      outline: none;
+    }
+
+    .progress-bar-track {
+      width: 100%;
+      height: 8px;
+      background: #E5E7EB;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .bar-done {
+      background: linear-gradient(90deg, #5A8F7B 0%, #6E8296 100%);
+      height: 100%;
+      transition: width 0.2s ease;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--text-sub);
+      gap: 6px;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .stat-box {
+      background: var(--bg-paper);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      min-width: 0;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--text-sub);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stat-val {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .dot-visited { background: #5A8F7B; }
+    .dot-unvisited { background: #6E8296; }
+    .dot-money { background: #5E879E; }
+
+    @media (max-width: 600px) {
+      header {
+        position: static;
+      }
+      .top-bar {
+        padding: 8px 0;
+        gap: 6px;
+      }
+      .brand {
+        font-size: 16px;
+        gap: 6px;
+      }
+      .brand-icon {
+        width: 26px;
+        height: 26px;
+      }
+      .controls-row {
+        width: 100%;
+        flex-basis: 100%;
+      }
+      .hero-card {
+        margin-top: 10px;
+        border-radius: 13px;
+      }
+      .hero-banner {
+        padding: 12px 14px;
+      }
+      .hero-bg-actions {
+        top: 10px;
+        right: 10px;
+      }
+      .bg-change-btn {
+        padding: 3px 7px;
+        font-size: 11px;
+      }
+      .hero-en {
+        font-size: 9px;
+        margin-bottom: 2px;
+        padding-right: 78px;
+      }
+      .hero-title {
+        font-size: 16.5px;
+        padding-right: 78px;
+      }
+      .hero-sub {
+        font-size: 11px;
+        margin-top: 3px;
+      }
+      .progress-section {
+        padding: 10px 12px 12px;
+      }
+      .progress-meta {
+        font-size: 11.5px;
+      }
+      .stats-row {
+        gap: 6px;
+        margin-top: 8px;
+        padding-top: 8px;
+      }
+      .stat-box {
+        padding: 6px 8px;
+      }
+      .stat-label {
+        font-size: 10.5px;
+      }
+      .stat-val {
+        font-size: 15px;
+      }
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin: 14px 0 8px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .section-title-box {
+      background: rgba(250, 247, 240, 0.88);
+      backdrop-filter: blur(4px);
+      padding: 3px 8px;
+      border-radius: 8px;
+    }
+
+    .section-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .section-count {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-left: 6px;
+      font-weight: 500;
+    }
+
+    .search-box {
+      position: relative;
+      margin-bottom: 8px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 9px 12px 9px 34px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.96);
+      font-size: 13.5px;
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .search-box input:focus {
+      border-color: var(--primary);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-sub);
+    }
+
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .filter-select {
+      width: 100%;
+      padding: 7px 6px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.96);
+      font-size: 12px;
+      color: var(--text-main);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 820px) {
+      .cards-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 520px) {
+      .cards-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .region-break-spacer {
+      grid-column: 1 / -1;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 4px 0;
+    }
+
+    .region-break-spacer::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .region-break-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+      background: rgba(250, 247, 240, 0.9);
+      padding: 2px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.4px;
+    }
+
+    .park-card {
+      background: rgba(255, 255, 255, 0.96);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 10px rgba(36, 43, 40, 0.04);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .park-card.is-expired {
+      background: var(--expired-bg);
+      border-color: var(--expired-border);
+      filter: grayscale(100%);
+      opacity: 0.78;
+    }
+
+    .park-card.is-expired .card-cover {
+      background: linear-gradient(135deg, #8B938F 0%, #A5ADAA 100%) !important;
+    }
+
+    .park-card.is-expired .card-body {
+      background: var(--expired-bg);
+      color: var(--expired-text);
+    }
+
+    .park-card.is-expired .card-meta,
+    .park-card.is-expired .card-meta strong,
+    .park-card.is-expired .card-note {
+      color: var(--expired-text);
+    }
+
+    .expired-badge {
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(36, 43, 40, 0.72);
+      color: #F3F4F6;
+      padding: 2px 7px;
+      border-radius: 99px;
+    }
+
+    .card-cover {
+      padding: 9px 11px;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .card-top-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .card-top-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .card-region {
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.24);
+      padding: 2px 7px;
+      border-radius: 99px;
+    }
+
+    .card-price-tag {
+      font-size: 12px;
+      font-weight: 800;
+      background: rgba(24, 34, 30, 0.24);
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .park-name-btn {
+      background: none;
+      border: none;
+      color: #fff;
+      font-size: 14.5px;
+      font-weight: 800;
+      text-align: left;
+      cursor: pointer;
+      padding: 2px 0;
+      text-decoration: underline;
+      text-decoration-color: rgba(255, 255, 255, 0.55);
+      text-underline-offset: 3px;
+      line-height: 1.35;
+    }
+
+    .park-name-btn:hover {
+      text-decoration-color: #fff;
+    }
+
+    .card-body {
+      padding: 10px 11px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-meta {
+      font-size: 12px;
+      color: var(--text-main);
+      line-height: 1.45;
+    }
+
+    .card-meta strong {
+      color: var(--text-sub);
+      font-weight: 600;
+    }
+
+    .card-note {
+      font-size: 11.5px;
+      color: var(--text-sub);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .visit-toggle-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(0, 0, 0, 0.06);
+    }
+
+    .visit-btn {
+      padding: 6px 6px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #FAF8F3;
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .visit-btn.selected-visited {
+      background: var(--visited-active);
+      border-color: var(--visited-active);
+      color: #FFFFFF;
+    }
+
+    .visit-btn.selected-unvisited {
+      background: var(--unvisited-active);
+      border-color: var(--unvisited-active);
+      color: #FFFFFF;
+    }
+
+    .empty-2027-box {
+      margin-top: 16px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px dashed #CBD5E1;
+      border-radius: var(--radius-lg);
+      padding: 36px 20px;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 34, 30, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--bg-card);
+      width: 100%;
+      max-width: 480px;
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.16);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      font-size: 22px;
+      cursor: pointer;
+      color: var(--text-sub);
+    }
+
+    .form-group {
+      margin-bottom: 10px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: var(--text-main);
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      font-size: 14px;
+      background: var(--bg-paper);
+      color: var(--text-main);
+      font-family: inherit;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 8px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--visited-active);
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 99px;
+      font-size: 13px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <div class="top-bar">
+        <div class="brand-group">
+          <div class="brand">
+            <div class="brand-icon">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M12 3L4 19h16L12 3z"></path>
+                <circle cx="18" cy="6" r="2.5"></circle>
+              </svg>
+            </div>
+            <span>公园年票游览手帐</span>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <div class="year-switch" role="group" aria-label="年份切换">
+            <button type="button" class="year-btn active" id="yearBtn2026" onclick="switchYear('2026')">2026年</button>
+            <button type="button" class="year-btn" id="yearBtn2027" onclick="switchYear('2027')">2027年</button>
+          </div>
+
+          <div class="top-actions">
+            <span class="sync-badge" id="syncStatusWrap" title="Supabase 云端同步状态">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
+              </svg>
+              <span id="syncStatusText">云端同步待命</span>
+            </span>
+            <button type="button" class="btn-ghost" onclick="pullCloudParks(true)">同步最新</button>
+            <button type="button" class="btn-ghost" onclick="exportData()">导出备份</button>
+            <label class="btn-ghost" style="cursor:pointer;">
+              导入
+              <input type="file" accept=".json" style="display:none" onchange="importData(event)" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="view-2026">
+      <section class="hero-card">
+        <div class="hero-banner">
+          <div class="hero-bg-actions">
+            <label class="bg-change-btn" title="选择本地图片更换页面背景">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                <polyline points="21 15 16 10 5 21"></polyline>
+              </svg>
+              <span>更换背景</span>
+              <input type="file" id="bgFileInput" accept="image/*" style="display:none" onchange="handleBgUpload(event)" />
+            </label>
+            <button type="button" class="bg-change-btn hidden" id="resetBgBtn" onclick="resetBackground()" title="恢复默认背景">恢复</button>
+          </div>
+
+          <div class="hero-content">
+            <div class="hero-en">ANNUAL PARK PASS JOURNAL · 2026</div>
+            <h1 class="hero-title">公园年票可用时间与门票统计</h1>
+            <p class="hero-sub">
+              <span class="hero-sub-line">点公园名改信息</span>
+              <span class="hero-sub-line">点“已去过”+1次，“未去过”-1次</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="progress-section">
+          <div class="progress-header">
+            <select id="scopeSelect" class="scope-select" onchange="renderParksView()">
+              <option value="ALL">全部地区游览进度 ▾</option>
+            </select>
+          </div>
+
+          <div class="progress-bar-track">
+            <div class="bar-done" id="progressBarDone" style="width: 0%"></div>
+          </div>
+
+          <div class="progress-meta">
+            <span id="visitedFraction">已去过 0 / 0（累计 0 次）</span>
+          </div>
+
+          <div class="stats-row">
+            <div class="stat-box">
+              <div class="stat-label"><span class="dot dot-visited"></span>已去过公园</div>
+              <div class="stat-val" id="statVisitedCount">0</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label"><span class="dot dot-unvisited"></span>未去过公园</div>
+              <div class="stat-val" id="statUnvisitedCount">0</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label"><span class="dot dot-money"></span>已去过票价合计</div>
+              <div class="stat-val" id="statVisitedPrice">¥0</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="section-header">
+        <div class="section-title-box">
+          <span class="section-title">公园与景区清单</span>
+          <span class="section-count" id="visibleCount">0 项</span>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" id="searchInput" placeholder="搜索公园名称、地区、地址、可用时间或备注..." oninput="renderCards()" />
+      </div>
+
+      <div class="filter-grid">
+        <select id="filterRegion" class="filter-select" onchange="renderCards()">
+          <option value="ALL">全部地区</option>
+        </select>
+        <select id="filterVisit" class="filter-select" onchange="renderCards()">
+          <option value="ALL">全部游览状态</option>
+          <option value="visited">已去过（次数≥1）</option>
+          <option value="unvisited">未去过（次数=0）</option>
+        </select>
+        <select id="filterSort" class="filter-select" onchange="renderCards()">
+          <option value="default">按手册顺序</option>
+          <option value="latestVisitAsc">最晚游览（从早到晚）</option>
+          <option value="latestVisitDesc">最晚游览（从晚到早）</option>
+          <option value="priceDesc">票价从高到低</option>
+          <option value="priceAsc">票价从低到高</option>
+          <option value="region">按地区排序</option>
+        </select>
+      </div>
+
+      <div class="cards-grid" id="cardsGrid"></div>
+    </div>
+
+    <div id="view-2027" class="hidden">
+      <div class="empty-2027-box">
+        <h2 style="font-size: 20px; font-weight: 800; color: var(--primary);">2027年公园年票清单</h2>
+        <p style="font-size: 13.5px; color: var(--text-sub); margin-top: 8px;">
+          暂无 2027 年最新数据。拿到 2027 年手册或清单后发给我，即可为我更新。
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal-overlay" id="parkModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalTitle" style="font-size: 17px; font-weight: 800;">补充/编辑公园信息</h3>
+        <button class="close-btn" onclick="closeModal()">&times;</button>
+      </div>
+      <input type="hidden" id="editParkId" />
+      <div class="form-group">
+        <label>公园 / 景区名称</label>
+        <input type="text" id="editParkName" class="form-control" />
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <div class="form-group">
+          <label>所属地区</label>
+          <input type="text" id="editParkRegion" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label>门票标价（元）</label>
+          <input type="number" id="editParkPrice" class="form-control" min="0" step="0.1" placeholder="如 30" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>可用时间 / 开放时段</label>
+        <input type="text" id="editParkSchedule" class="form-control" placeholder="如 8:30-17:00 (2026.1.1-12.31)" />
+      </div>
+      <div class="form-group">
+        <label>地址</label>
+        <input type="text" id="editParkAddress" class="form-control" placeholder="输入公园或景区详细地址" />
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <div class="form-group">
+          <label>最晚游览日期（用于排序/过期）</label>
+          <input type="date" id="editParkLatestDate" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label>已去过次数</label>
+          <input type="number" id="editParkVisits" class="form-control" min="0" step="1" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>卡片柔和色调</label>
+        <select id="editParkTheme" class="form-control">
+          <option value="sage">灰豆青绿</option>
+          <option value="mist">雾霾晴蓝</option>
+          <option value="sand">暖杏浅金</option>
+          <option value="mauve">柔粉藕色</option>
+          <option value="moss">苔藓草绿</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>次数 / 限制与补充备注</label>
+        <textarea id="editParkNote" rows="3" class="form-control" placeholder="例如：不限次 / 免1次、节假日说明、淡旺季票价说明..."></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-outline" onclick="closeModal()">取消</button>
+        <button type="button" class="btn-primary" onclick="saveParkModal()">保存信息</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">已提示</div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const STORAGE_KEY = 'park_pass_journal_2026_muted_v6';
+    const BG_STORAGE_KEY = 'park_pass_journal_custom_bg_v1';
+
+    const SUPABASE_URL = 'https://svdpfyttrtssvyqspmxm.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_fHOX_kxAnZbgQqF7o_EuPw_WcRqNjSv';
+    const CLOUD_TABLE = 'park_pass_store';
+    const CLOUD_ROW_ID = 'main_2026';
+
+    const sb = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const MUTED_THEMES = {
+      sage: 'linear-gradient(135deg, #5A8F7B 0%, #84B3A2 100%)',
+      mist: 'linear-gradient(135deg, #5E879E 0%, #8CB0C4 100%)',
+      sand: 'linear-gradient(135deg, #B98A56 0%, #D9B382 100%)',
+      mauve: 'linear-gradient(135deg, #A97284 0%, #CC9EAD 100%)',
+      moss: 'linear-gradient(135deg, #74945A 0%, #9EB886 100%)'
+    };
+
+    const INITIAL_PARKS_2026 = [
+      { id: 'P-01', region: '北京市公园年票名录', name: '颐和园', price: 30, schedule: '旺季6:00-20:00 / 淡季6:30-19:00 (2026.01.01-2027.01.31)', address: '北京市海淀区新建宫门路19号', latestVisitDate: '2027-01-31', visits: 0, selectionState: 'none', theme: 'sage', note: '旺季门票30元，淡季20元；年票有效期至2027年1月31日（不含园中园）' },
+      { id: 'P-02', region: '北京市公园年票名录', name: '天坛公园', price: 15, schedule: '旺季6:00-22:00 / 淡季6:30-22:00 (2026.01.01-2027.01.31)', address: '北京市东城区天坛东里甲1号', latestVisitDate: '2027-01-31', visits: 0, selectionState: 'none', theme: 'mist', note: '旺季大门票15元，淡季10元；年票有效期至2027年1月31日（不含祈年殿等园中园）' },
+      { id: 'P-03', region: '北京市公园年票名录', name: '北海公园', price: 10, schedule: '旺季6:00-21:00 / 淡季6:30-20:00 (2026.01.01-2027.01.31)', address: '北京市西城区文津街1号', latestVisitDate: '2027-01-31', visits: 0, selectionState: 'none', theme: 'sage', note: '旺季大门票10元，淡季5元；年票有效期至2027年1月31日（不含园中园）' },
+      { id: 'P-04', region: '北京市公园年票名录', name: '中山公园', price: 3, schedule: '旺季6:00-21:00(6-8月至22:00) / 淡季6:30-20:00 (2026.01.01-2027.01.31)', address: '北京市东城区中华路4号（天安门西侧）', latestVisitDate: '2027-01-31', visits: 0, selectionState: 'none', theme: 'moss', note: '平日门票3元（春花暨郁金香花展期间10元）；年票有效期至2027年1月31日' },
+      { id: 'P-05', region: '北京市公园年票名录', name: '香山公园', price: 10, schedule: '旺季6:00-19:30 / 淡季6:00-19:00 (2026.01.01-2027.01.31)', address: '北京市海淀区买卖街40号', latestVisitDate: '2027-01-31', visits: 0, selectionState: 'none', theme: 'sand', note: '旺季门票10元，淡季5元；年票有效期至2027年1月31日' },
+      { id: 'P-06', region: '北京市公园年票名录', name: '景山公园', price: 2, schedule: '旺季6:00-21:00 / 淡季6:30-20:00 (2026.01.01-2027.01.31)', address: '北京市西城区景山西街44号', latestVisitDate: '2027-01-31', visits: 0, selectionState: 'none', theme: 'mist', note: '平日门票2元（文化活动季期间10元）；年票有效期至2027年1月31日' },
+      { id: 'P-07', region: '北京市公园年票名录', name: '国家植物园北园', price: 5, schedule: '旺季6:00-21:00 / 淡季6:30-19:00 (2026.01.01-2027.01.31)', address: '北京市海淀区香山卧佛寺路', latestVisitDate: '2027-01-31', visits: 0, selectionState: 'none', theme: 'moss', note: '北园大门票5元（全园联票10元/套票50元）；年票仅限北园，南园无效' },
+      { id: 'P-08', region: '北京市公园年票名录', name: '北京动物园', price: 15, schedule: '旺季7:30-19:00 / 淡季7:30-18:00 (2026.01.01-2027.01.31)', address: '北京市西城区西直门外大街137号', latestVisitDate: '2027-01-31', visits: 0, selectionState: 'none', theme: 'mauve', note: '旺季门票15元，淡季10元（不含熊猫馆）；年票有效期至2027年1月31日' },
+      { id: 'P-09', region: '北京市公园年票名录', name: '陶然亭公园', price: 2, schedule: '旺季6:00-22:00 / 淡季6:00-21:30 (2026.01.01-2027.01.31)', address: '北京市西城区太平街19号', latestVisitDate: '2027-01-31', visits: 0, selectionState: 'none', theme: 'sage', note: '平日门票2元（花展活动期10元）；年票有效期至2027年1月31日' },
+      { id: 'P-10', region: '北京市公园年票名录', name: '玉渊潭公园', price: 2, schedule: '6:00-21:30（6-8月6:00-22:30）(2026.01.01-2027.01.31)', address: '北京市海淀区西三环中路10号', latestVisitDate: '2027-01-31', visits: 0, selectionState: 'none', theme: 'mist', note: '平日门票2元（樱花季等临时活动期间10元）；年票有效期至2027年1月31日' },
+      { id: 'P-11', region: '北京市公园年票名录', name: '水立方', price: 30, schedule: '10:30-21:00（20:00停止入场）(2026.01.01-2027.01.31)', address: '北京市朝阳区天辰东路11号（奥林匹克公园内）', latestVisitDate: '2027-01-31', visits: 0, selectionState: 'none', theme: 'mist', note: '普通参观全价票30元；年票有效期至2027年1月31日' },
+      { id: 'P-12', region: '北京市公园年票名录', name: '地坛公园', price: 2, schedule: '旺季6:00-21:30 / 淡季6:00-20:30 (2026.01.01-2027.01.31)', address: '北京市东城区安定门外大街', latestVisitDate: '2027-01-31', visits: 0, selectionState: 'none', theme: 'sand', note: '大门票2元（皇祗室5元）；年票有效期至2027年1月31日' },
+      { id: 'P-13', region: '北京市公园年票名录', name: '大观园', price: 40, schedule: '旺季7:30-18:00 / 淡季7:30-17:00 (2026.01.01-2027.01.31)', address: '北京市西城区南菜园街12号', latestVisitDate: '2027-01-31', visits: 0, selectionState: 'none', theme: 'mauve', note: '成人门票40元；年票有效期至2027年1月31日' },
+      { id: 'P-14', region: '北京市公园年票名录', name: '百望山森林公园', price: 6, schedule: '6:00-18:00 (2026.01.01-2027.01.31)', address: '北京市海淀区黑山扈北口19号', latestVisitDate: '2027-01-31', visits: 0, selectionState: 'none', theme: 'moss', note: '成人门票6元；年票有效期至2027年1月31日' },
+      { id: 'P-15', region: '北京市公园年票名录', name: '双秀公园', price: 0.2, schedule: '夏季6:00-22:00 / 冬季6:00-21:30 (2026.01.01-2027.01.31)', address: '北京市西城区北三环中路20号', latestVisitDate: '2027-01-31', visits: 0, selectionState: 'none', theme: 'sage', note: '门票0.2元；年票有效期至2027年1月31日' },
+      { id: 'P-16', region: '北京市公园年票名录', name: '北京国际雕塑园', price: 10, schedule: '6:00-22:00（21:30停止入园）(2026.01.01-2027.01.31)', address: '北京市石景山区石景山路2号', latestVisitDate: '2027-01-31', visits: 0, selectionState: 'none', theme: 'sand', note: '旺季门票10元，淡季5元；年票有效期至2027年1月31日' },
+
+      { id: 'P-17', region: '昌平区', name: '蟒山国家森林公园 3A', price: 30, schedule: '8:00-18:00 (2026.3.1-11.25)', address: '北京市昌平区蟒山路2号', visits: 0, selectionState: 'none', theme: 'moss', note: '不限次' },
+      { id: 'P-18', region: '昌平区', name: '北京后花园(白虎洞)风景区', price: 60, schedule: '07:30-17:30 (2026.1.1-12.31)', address: '北京市昌平区阳坊镇后白虎涧村', visits: 0, selectionState: 'none', theme: 'sage', note: '不限次，团队无效，国家法定节假日及连休期间卡无效' },
+      { id: 'P-19', region: '昌平区', name: '居庸关长城 4A', price: 40, schedule: '8:30-17:00 (2026.1.1-12.31)', address: '北京市昌平区南口镇居庸关村', visits: 0, selectionState: 'none', theme: 'mist', note: '免1次，仅含日场；5月8日起景区分阶段维修施工' },
+      { id: 'P-20', region: '昌平区', name: '明十三陵-长陵5A', price: 45, schedule: '8:30-17:00 (2026.1.1-12.31)', address: '北京市昌平区十三陵镇长陵村', visits: 0, selectionState: 'none', theme: 'sand', note: '免1次' },
+      { id: 'P-21', region: '昌平区', name: '明十三陵-昭陵5A', price: 35, schedule: '8:30-17:00 (2026.1.1-12.31)', address: '北京市昌平区十三陵镇昭陵村', visits: 0, selectionState: 'none', theme: 'sage', note: '免费限3次' },
+      { id: 'P-22', region: '昌平区', name: '明十三陵-神路5A', price: 30, schedule: '8:30-17:00 (2026.1.1-12.31)', address: '北京市昌平区十三陵镇南新村', visits: 0, selectionState: 'none', theme: 'mist', note: '免3次' },
+      { id: 'P-23', region: '昌平区', name: '银山塔林4A', price: 20, schedule: '8:00-16:00 (2026.1.1-12.31)', address: '北京市昌平区延寿镇湖门村', visits: 0, selectionState: 'none', theme: 'moss', note: '免3次' },
+      { id: 'P-24', region: '昌平区', name: '袋鼠一二三', price: 68, schedule: '09:00-17:00 (2026.4.1-10.31)', address: '北京市昌平区（待补充具体门牌）', visits: 0, selectionState: 'none', theme: 'mauve', note: '免2次；因维护暂停接待，节假日及六一无效' },
+      { id: 'P-25', region: '昌平区', name: '龙脉温泉竹林汤泉 4A', price: 150, schedule: '9:00-21:00 (2026.01.01-2026.06.30)', address: '北京市昌平区小汤山镇大柳树村', visits: 0, selectionState: 'none', theme: 'mist', note: '免1次；仅含首道门票，节假日及连休期间持卡无效' },
+      { id: 'P-26', region: '昌平区', name: '熊猫一二三', price: 59, schedule: '09:00-17:00 (2026.4.1-10.31)', address: '北京市昌平区（待补充具体门牌）', visits: 0, selectionState: 'none', theme: 'mauve', note: '免2次；因维护暂停接待，节假日及六一无效' },
+      { id: 'P-27', region: '昌平区', name: '燕子湖自然风景区', price: 18, schedule: '09:00-17:00 (2026.1.1-8.31)', address: '北京市昌平区十三陵镇燕子口村', visits: 0, selectionState: 'none', theme: 'sage', note: '免1次' },
+      { id: 'P-28', region: '昌平区', name: '静之湖石涌泉汤泉', price: 198, schedule: '9:00-22:00 (2026.05.06-2026.10.31)', address: '北京市昌平区兴寿镇桃峪口', visits: 0, selectionState: 'none', theme: 'sand', note: '免1次；国家法定节假日及连休期间持卡无效' },
+      { id: 'P-29', region: '昌平区', name: '北方轻武器博物馆', price: 30, schedule: '09:00-15:00 (2026.1.1-12.31)', address: '北京市昌平区南口镇', visits: 0, selectionState: 'none', theme: 'mist', note: '不限次' },
+      { id: 'P-30', region: '昌平区', name: '造梦空间蹦床乐园', price: 148, schedule: '10:00-21:00 (2026.1.1-8.31)', address: '北京市昌平区（待补充具体门牌）', visits: 0, selectionState: 'none', theme: 'mauve', note: '免1次；限3小时，含射箭，需缴5元/人个人保险' },
+      { id: 'P-31', region: '昌平区', name: '虎峪风景区 2A', price: 15, schedule: '08:00-17:30 (2026.4.1-10.31)', address: '北京市昌平区南口镇虎峪村', visits: 0, selectionState: 'none', theme: 'moss', note: '不限次' },
+      { id: 'P-32', region: '昌平区', name: '小汤山农业园', price: 30, schedule: '08:30-16:00 (2026.1.1-5.30)', address: '北京市昌平区小汤山镇', visits: 0, selectionState: 'none', theme: 'sage', note: '不限次' },
+      { id: 'P-33', region: '昌平区', name: '大岭沟猕猴桃谷3A', price: 30, schedule: '08:00-17:00 (2026.4.1-10.31)', address: '北京市昌平区十三陵镇大岭沟村', visits: 0, selectionState: 'none', theme: 'moss', note: '不限次；国家法定节假日及连休期间持卡无效' },
+      { id: 'P-34', region: '昌平区', name: '大杨山国家森林公园 2A', price: 15, schedule: '07:00-17:30 (2026.5.1-10.30)', address: '北京市昌平区延寿镇海字村', visits: 0, selectionState: 'none', theme: 'sage', note: '不限次' },
+      { id: 'P-35', region: '昌平区', name: '林下漫拾光营地', price: 60, schedule: '09:00-17:00 (2026.4.1-10.30)', address: '北京市昌平区（待补充具体门牌）', visits: 0, selectionState: 'none', theme: 'sand', note: '免1次；因维修暂时闭园' },
+
+      { id: 'P-36', region: '海淀区', name: '北京凤凰岭自然风景区4A', price: 25, schedule: '07:30-17:00 (2026.1.1-12.31)', address: '北京市海淀区苏家坨镇凤凰岭路19号', visits: 0, selectionState: 'none', theme: 'sage', note: '免3次' },
+      { id: 'P-37', region: '海淀区', name: '阳台山自然风景区 3A', price: 10, schedule: '07:30-17:00 (2026.1.1-12.31)', address: '北京市海淀区苏家坨镇北安河村', visits: 0, selectionState: 'none', theme: 'moss', note: '不限次' },
+      { id: 'P-38', region: '海淀区', name: '西山国家森林公园 3A', price: 10, schedule: '07:00-18:00 (2026.1.1-12.31)', address: '北京市海淀区闵庄路与香山南路交叉口西100米', visits: 0, selectionState: 'none', theme: 'sage', note: '不限次' },
+      { id: 'P-39', region: '海淀区', name: '中国京西皮影非遗园', price: 100, schedule: '09:00-12:00; 13:30-16:00 (2026.1.1-12.31)', address: '北京市海淀区上庄镇白水洼村', visits: 0, selectionState: 'none', theme: 'mauve', note: '免1次；平日不可用，周末及法定节假日可用' },
+
+      { id: 'P-40', region: '西城区', name: '纪晓岚故居', price: 10, schedule: '09:00-17:00 (2026.1.1-12.31)', address: '北京市西城区珠市口西大街241号', visits: 0, selectionState: 'none', theme: 'sand', note: '不限次；淡季10/1-3/30 9:00-17:00，旺季4/1-9/30 8:00-18:00' },
+
+      { id: 'P-41', region: '朝阳区', name: '紫檀博物院 4A', price: 50, schedule: '09:00-17:00 (2026.1.1-12.31)', address: '北京市朝阳区建国路23号', visits: 0, selectionState: 'none', theme: 'sand', note: '免1次' },
+      { id: 'P-42', region: '朝阳区', name: '亮马河风情水岸游船(日航)', price: 39, schedule: '15:00-18:00 (2026.3.15-8.31)', address: '北京市朝阳区朝阳公园路6号蓝色港湾码头', visits: 0, selectionState: 'none', theme: 'mist', note: '免1次；仅含蓝色港湾小环线船票' },
+      { id: 'P-43', region: '朝阳区', name: '熊猫亲子乐园', price: 49.9, schedule: '09:00-18:00 (2026.4.1-8.31)', address: '北京市朝阳区（待补充具体门牌）', visits: 0, selectionState: 'none', theme: 'mauve', note: '免1次；国家法定节假日及连休期间持卡无效' },
+      { id: 'P-44', region: '朝阳区', name: '蟹岛度假村冰雪大世界', price: 120, schedule: '09:00-16:00 (2026.01.01-2.18)', address: '北京市朝阳区蟹岛路1号', visits: 0, selectionState: 'none', theme: 'mist', note: '免2次；含门票及雪地旋转/香蕉船/充气城堡' },
+
+      { id: 'P-45', region: '石景山区', name: '首钢大跳台', price: 58, schedule: '10:00-18:00 (2026.01.01-04.30)', address: '北京市石景山区石景山路68号首钢园', visits: 0, selectionState: 'none', theme: 'mist', note: '免1次；仅含云顶观景平台和斜行电梯' },
+      { id: 'P-46', region: '石景山区', name: '首钢一高炉SoReal科幻乐园', price: 139, schedule: '13:30-19:00 (2026.01.01-08.30)', address: '北京市石景山区石景山路68号首钢园一高炉', visits: 0, selectionState: 'none', theme: 'mauve', note: '免1次；周一闭馆' },
+      { id: 'P-47', region: '石景山区', name: '石景山飞越世界', price: 88, schedule: '9:00-16:30 (2026.5.1-10.31)', address: '北京市石景山区石景山路25号', visits: 0, selectionState: 'none', theme: 'sand', note: '免1次；周一闭馆，节假日及连休无效' },
+      { id: 'P-48', region: '石景山区', name: '石景山游乐园', price: 10, schedule: '9:00-16:30 (2026.5.1-10.31)', address: '北京市石景山区石景山路25号', visits: 0, selectionState: 'none', theme: 'sage', note: '免1次；周一闭馆，节假日及连休不可使用' },
+
+      { id: 'P-49', region: '丰台区', name: '绿野仙踪郊野乐园', price: 58, schedule: '09:00-18:00 (2026.1.1-8.31)', address: '北京市丰台区王佐镇西庄店村甲2号', visits: 0, selectionState: 'none', theme: 'moss', note: '免2次' },
+
+      { id: 'P-50', region: '顺义区', name: '莲花山滑雪场', price: 128, schedule: '日场08:30-16:30 / 夜场17:30-21:30 (2026.01.01-03.02)', address: '北京市顺义区张镇良山东路288号', visits: 0, selectionState: 'none', theme: 'mist', note: '免1次；日场仅限工作日' },
+      { id: 'P-51', region: '顺义区', name: '瑞麟湾度假酒店温泉', price: 60, schedule: '17:00-22:00 (2026.1.1-8.31)', address: '北京市顺义区南彩镇顺平辅线39号', visits: 0, selectionState: 'none', theme: 'sand', note: '免1次；仅含夜场温泉水世界首道门票' },
+      { id: 'P-52', region: '顺义区', name: '考拉大冒险', price: 90, schedule: '9:00-18:00 (2026.1.1-8.30)', address: '北京市顺义区（待补充具体门牌）', visits: 0, selectionState: 'none', theme: 'mauve', note: '免1次；仅限18周岁以下儿童持本人年卡游玩' },
+      { id: 'P-53', region: '顺义区', name: '北京国际鲜花港景区4A', price: 30, schedule: '8:30-17:30 (2026.1.1-8.30)', address: '北京市顺义区杨镇鲜花港南路9号', visits: 0, selectionState: 'none', theme: 'moss', note: '不限次；不含春、秋花季和大型活动门票' },
+      { id: 'P-54', region: '顺义区', name: '河北民俗文化园3A', price: 60, schedule: '9:00-16:00 (2026.1.1-12.31)', address: '北京市顺义区南彩镇河北村', visits: 0, selectionState: 'none', theme: 'sand', note: '不限次；仅限日场，节假日无效' },
+      { id: 'P-55', region: '顺义区', name: '乔波室内滑雪场', price: 138, schedule: '10:00-17:00 (2026.1.1-4.30)', address: '北京市顺义区顺安路6号', visits: 0, selectionState: 'none', theme: 'mist', note: '免1次；限时2小时，节假日无效' },
+      { id: 'P-56', region: '顺义区', name: '未来亲子网绳乐园', price: 180, schedule: '9:00-17:00 (2026.3.15-8.31)', address: '北京市顺义区（待补充具体门牌）', visits: 0, selectionState: 'none', theme: 'sage', note: '免1次' },
+
+      { id: 'P-57', region: '延庆区', name: '八达岭森林公园 3A', price: 33, schedule: '08:00-17:00 (2026.6.1-8.31)', address: '北京市延庆区八达岭林场', visits: 0, selectionState: 'none', theme: 'moss', note: '不限次' },
+      { id: 'P-58', region: '延庆区', name: '百里山水画廊-硅化木景区4A', price: 30, schedule: '09:00-16:00 (2026.4.10-10.31)', address: '北京市延庆区千家店镇下德龙湾村', visits: 0, selectionState: 'none', theme: 'sage', note: '不限次' },
+      { id: 'P-59', region: '延庆区', name: '九眼楼生态长城展示区', price: 40, schedule: '09:00-16:30 (2026.1.1-12.31)', address: '北京市延庆区四海镇石窑村', visits: 0, selectionState: 'none', theme: 'mist', note: '不限次；国家法定节假日及连休期间持卡无效' },
+      { id: 'P-60', region: '延庆区', name: '百里山水画廊-乌龙峡谷景区4A', price: 30, schedule: '09:00-16:00 (2026.4.10-10.31)', address: '北京市延庆区千家店镇沙梁子村', visits: 0, selectionState: 'none', theme: 'sage', note: '不限次；部分说明含维修暂时闭园，节假日无效' },
+      { id: 'P-61', region: '延庆区', name: '朝阳寺风景区', price: 15, schedule: '09:00-16:00 (2026.4.10-10.31)', address: '北京市延庆区千家店镇', visits: 0, selectionState: 'none', theme: 'sand', note: '不限次；国家法定节假日及连休期间持卡无效' },
+      { id: 'P-62', region: '延庆区', name: '古崖居风景区 3A', price: 55, schedule: '09:00-16:00 (2026.1.1-12.31)', address: '北京市延庆区张山营镇东门营村北', visits: 0, selectionState: 'none', theme: 'mauve', note: '不限次；春节/清明/五一/十一及大型活动无效' },
+      { id: 'P-63', region: '延庆区', name: '青山园', price: 30, schedule: '08:30-17:00 (2026.1.1-8.31)', address: '北京市延庆区刘斌堡乡山南沟村', visits: 0, selectionState: 'none', theme: 'moss', note: '不限次；五一、十一节假日及连休无效' },
+      { id: 'P-64', region: '延庆区', name: '碓臼石景区3A', price: 38, schedule: '09:00-16:00 (2026.1.1-12.31)', address: '北京市延庆区井庄镇碓臼石村', visits: 0, selectionState: 'none', theme: 'mist', note: '不限次；含冰雪乐园需补差价3元/人' },
+
+      { id: 'P-65', region: '密云区', name: '玫瑰情园', price: 33, schedule: '09:00-17:00 (2026.1.1-12.31)', address: '北京市密云区巨各庄镇蔡家洼村', visits: 0, selectionState: 'none', theme: 'mauve', note: '免2次；冬季闭园，节假日及连休无效' },
+      { id: 'P-66', region: '密云区', name: '雾灵西峰 3A', price: 40, schedule: '08:00-17:00 (2026.5.1-10.15)', address: '北京市密云区新城子镇沙滩村', visits: 0, selectionState: 'none', theme: 'sage', note: '不限次' },
+      { id: 'P-67', region: '密云区', name: '仙居谷4A', price: 36, schedule: '08:00-16:30 (2026.4.15-11.15)', address: '北京市密云区太师屯镇令公村', visits: 0, selectionState: 'none', theme: 'moss', note: '不限次；因维修暂时闭园' },
+      { id: 'P-68', region: '密云区', name: '排山汽车研学基地', price: 70, schedule: '08:00-17:30 (2026.1.1-8.31)', address: '北京市密云区', visits: 0, selectionState: 'none', theme: 'sand', note: '免2次；国家法定节假日及连休期间持卡无效' },
+      { id: 'P-69', region: '密云区', name: '北京传统插花博物馆', price: 50, schedule: '08:30-17:00 (2026.1.1-8.31)', address: '北京市密云区', visits: 0, selectionState: 'none', theme: 'mauve', note: '免1次；节假日及连休需提前电话预约' },
+
+      { id: 'P-70', region: '怀柔区', name: '慕田峪长城 5A', price: 45, schedule: '08:00-18:00 (2026.1.1-12.31)', address: '北京市怀柔区渤海镇慕田峪村', visits: 0, selectionState: 'none', theme: 'mist', note: '免1次' },
+      { id: 'P-71', region: '怀柔区', name: '石门山景区 3A', price: 35, schedule: '08:00-17:30 (2026.4.1-10.31)', address: '北京市怀柔区怀北镇椴树岭村北', visits: 0, selectionState: 'none', theme: 'sage', note: '免1次' },
+      { id: 'P-72', region: '怀柔区', name: '灵慧山景区', price: 33, schedule: '08:00-16:30 (2026.1.1-12.31)', address: '北京市怀柔区怀柔镇甘涧峪村', visits: 0, selectionState: 'none', theme: 'moss', note: '不限次' },
+      { id: 'P-73', region: '怀柔区', name: '石门山探险星球成长乐园', price: 30, schedule: '08:00-18:00 (2026.4.1-10.31)', address: '北京市怀柔区怀北镇石门山景区内', visits: 0, selectionState: 'none', theme: 'sand', note: '免1次' },
+
+      { id: 'P-74', region: '房山区', name: '银狐洞 2A', price: 65, schedule: '9:00-16:00 (2026.1.1-8.31)', address: '北京市房山区佛子庄乡下英水村', visits: 0, selectionState: 'none', theme: 'mist', note: '免1次；含暗河船票1次，团队无效' },
+      { id: 'P-75', region: '房山区', name: '孤山寨风景区 4A', price: 75, schedule: '08:00-15:00 (2026.3.15-10.25)', address: '北京市房山区十渡镇七渡村', visits: 0, selectionState: 'none', theme: 'sage', note: '免1次；含铁索桥' },
+      { id: 'P-76', region: '房山区', name: '昊天滑雪场', price: 150, schedule: '09:00-16:00 (2026.1.1-2.20)', address: '北京市房山区阎村镇', visits: 0, selectionState: 'none', theme: 'mist', note: '免2次；含雪具限时2小时，需现场买10元保险' },
+      { id: 'P-77', region: '房山区', name: '昊天冰雪乐园', price: 120, schedule: '09:00-16:00 (2026.1.1-2.20)', address: '北京市房山区阎村镇', visits: 0, selectionState: 'none', theme: 'mauve', note: '免2次；需每人10元保险费' },
+
+      { id: 'P-78', region: '门头沟区', name: '百花山 3A', price: 40, schedule: '08:30-17:30 (2026.4.28-10.15)', address: '北京市门头沟区清水镇百花山林场', visits: 0, selectionState: 'none', theme: 'moss', note: '免1次；节假日及连休无效' },
+      { id: 'P-79', region: '门头沟区', name: '京西古道', price: 20, schedule: '08:30-17:30 (2026.1.1-12.31)', address: '北京市门头沟区妙峰山镇水峪嘴村', visits: 0, selectionState: 'none', theme: 'sand', note: '免1次' },
+      { id: 'P-80', region: '门头沟区', name: '灵水举人村', price: 20, schedule: '08:30-17:30 (2026.1.1-12.31)', address: '北京市门头沟区斋堂镇灵水村', visits: 0, selectionState: 'none', theme: 'sage', note: '不限次' },
+
+      { id: 'P-81', region: '平谷区', name: '京东大溶洞', price: 80, schedule: '08:30-17:00 (2026.1.1-8.31)', address: '北京市平谷区黄松峪乡黑豆峪村东侧', visits: 0, selectionState: 'none', theme: 'mist', note: '免1次；节假日及连休无效' },
+
+      { id: 'P-82', region: '大兴区', name: '北京南路烧酒博物馆', price: 60, schedule: '08:00-11:00、13:00-16:00 (2026.1.1-12.31)', address: '北京市大兴区瀛海镇', visits: 0, selectionState: 'none', theme: 'sand', note: '不限次；2.10-2.25闭园，凭成年身份证可领白酒一瓶(限1次)' },
+      { id: 'P-83', region: '大兴区', name: '世界月季主题公园', price: 60, schedule: '9:00-18:00 (2026.1.1-12.31)', address: '北京市大兴区魏善庄镇魏北路北侧', visits: 0, selectionState: 'none', theme: 'mauve', note: '不限次；2026.9.25-10.7因活动年卡无效' },
+      { id: 'P-84', region: '大兴区', name: '留民营生态观光园 3A', price: 60, schedule: '9:00-16:00 (2026.1.1-12.31)', address: '北京市大兴区长子营镇留民营村', visits: 0, selectionState: 'none', theme: 'moss', note: '不限次；周一、雨雪天、节假日及大型活动无效' },
+
+      { id: 'P-85', region: '通州区', name: '唐人坊人偶艺术博物馆', price: 98, schedule: '08:00-16:30 (2026.1.1-10.30)', address: '北京市通州区张家湾镇', visits: 0, selectionState: 'none', theme: 'mauve', note: '免2次；周一周日及法定节假日闭馆' },
+
+      { id: 'P-86', region: '天津', name: '天津盘山风景名胜区5A', price: 78, schedule: '9:30-16:00 (2026.3.1-3.31; 2026.6.1-6.30)', address: '天津市蓟州区官庄镇莲花岭村', visits: 0, selectionState: 'none', theme: 'sage', note: '免1次；需本人有效证件与年卡信息一致' },
+      { id: 'P-87', region: '天津', name: '文庙博物馆', price: 30, schedule: '09:00-16:30 (2026.1.1-12.31)', address: '天津市南开区东门里大街1号', visits: 0, selectionState: 'none', theme: 'sand', note: '不限次；周一闭馆' },
+      { id: 'P-88', region: '天津', name: '杨柳古镇石家大院 4A', price: 30, schedule: '08:30-17:00 (2026.1.1-12.31)', address: '天津市西青区杨柳青镇估衣街47号', visits: 0, selectionState: 'none', theme: 'mist', note: '免1次' },
+      { id: 'P-89', region: '天津', name: '杨柳古镇民俗文化馆', price: 30, schedule: '08:30-16:00 (2026.1.1-9.30)', address: '天津市西青区杨柳青镇', visits: 0, selectionState: 'none', theme: 'sage', note: '不限次' },
+      { id: 'P-90', region: '天津', name: '杨柳古镇年画馆 2A', price: 10, schedule: '08:30-16:00 (2026.1.1-12.31)', address: '天津市西青区杨柳青镇', visits: 0, selectionState: 'none', theme: 'mauve', note: '不限次' },
+      { id: 'P-91', region: '天津', name: '曙光水镇', price: 50, schedule: '9:30-17:00 (2026.01.01-09.30)', address: '天津市北辰区西堤头镇', visits: 0, selectionState: 'none', theme: 'mist', note: '免1次；含蹦床一次' },
+      { id: 'P-92', region: '天津', name: '崇泰庄园', price: 30, schedule: '09:00-16:00 (2026.1.1-12.31)', address: '天津市西青区', visits: 0, selectionState: 'none', theme: 'moss', note: '门票不限次' },
+      { id: 'P-93', region: '天津', name: '独乐寺4A+蓟州文庙+蓟州白塔寺+鲁班庙', price: 60, schedule: '8:00-16:00 (2026.1.1-12.31)', address: '天津市蓟州区武定街41号', visits: 0, selectionState: 'none', theme: 'sand', note: '免1次；4个景区仅限当日合并使用，需换纸质票' },
+      { id: 'P-94', region: '天津', name: '精武门·中华武林园—霍元甲纪念馆4A', price: 60, schedule: '09:00-16:00 (2026.1.1-12.31)', address: '天津市西青区精武镇小南河村', visits: 0, selectionState: 'none', theme: 'mauve', note: '不限次；庙会及重大活动不接待' },
+
+      { id: 'P-95', region: '廊坊', name: '国安第一城 4A', price: 50, schedule: '09:30-19:00 (2026.1.1-12.31)', address: '河北省廊坊市香河县安平经济技术开发区', visits: 0, selectionState: 'none', theme: 'sand', note: '不限次；十一/春节节假日及重大活动不可入园' },
+
+      { id: 'P-96', region: '张家口', name: '滦河神韵 4A', price: 60, schedule: '08:00-17:00 (2026.5.1-10.7)', address: '河北省张家口市沽源县城东北20公里处', visits: 0, selectionState: 'none', theme: 'mist', note: '不限次' },
+      { id: 'P-97', region: '张家口', name: '白河源', price: 30, schedule: '08:00-17:00 (2026.6.1-8.31)', address: '河北省张家口市沽源县', visits: 0, selectionState: 'none', theme: 'sage', note: '不限次' },
+      { id: 'P-98', region: '张家口', name: '黄龙山庄 4A', price: 78, schedule: '08:00-17:00 (2026.5.1-10.10)', address: '河北省张家口市怀来县新保安镇', visits: 0, selectionState: 'none', theme: 'moss', note: '不限次' },
+      { id: 'P-99', region: '张家口', name: '大境门(登长城)4A', price: 13, schedule: '08:00-18:00 (2026.1.1-12.31)', address: '河北省张家口市桥西区明德北街', visits: 0, selectionState: 'none', theme: 'sand', note: '不限次' },
+      { id: 'P-100', region: '张家口', name: '鸡鸣山 4A', price: 54, schedule: '08:30-16:30 (2026.1.1-12.31)', address: '河北省张家口市下花园区鸡鸣山村', visits: 0, selectionState: 'none', theme: 'sage', note: '不限次；清明、五一节假日及连休无效' },
+      { id: 'P-101', region: '张家口', name: '国玉陶瓷文化园 3A', price: 20, schedule: '08:00-17:00 (2026.1.1-12.31)', address: '河北省张家口市宣化区', visits: 0, selectionState: 'none', theme: 'mauve', note: '不限次' },
+
+      { id: 'P-102', region: '保定', name: '清西陵 泰陵5A', price: 45, schedule: '08:00-17:30 (2026.1.1-6.30)', address: '河北省保定市易县梁各庄镇清西陵景区', visits: 0, selectionState: 'none', theme: 'sand', note: '免1次；节假日及6人以上团队无效' },
+      { id: 'P-103', region: '保定', name: '清西陵 崇陵5A', price: 45, schedule: '08:00-17:30 (2026.1.1-6.30)', address: '河北省保定市易县梁各庄镇清西陵景区', visits: 0, selectionState: 'none', theme: 'sand', note: '免1次；节假日及6人以上团队无效' },
+      { id: 'P-104', region: '保定', name: '清西陵一昌西陵5A', price: 20, schedule: '08:00-17:30 (2026.1.1-6.30)', address: '河北省保定市易县梁各庄镇清西陵景区', visits: 0, selectionState: 'none', theme: 'sage', note: '免1次；节假日及6人以上团队无效' },
+      { id: 'P-105', region: '保定', name: '清西陵—慕陵5A', price: 20, schedule: '08:00-17:30 (2026.1.1-6.30)', address: '河北省保定市易县梁各庄镇清西陵景区', visits: 0, selectionState: 'none', theme: 'mist', note: '免1次；节假日及6人以上团队无效' },
+      { id: 'P-106', region: '保定', name: '清西陵一永福寺 5A', price: 20, schedule: '08:00-17:30 (2026.1.1-6.30)', address: '河北省保定市易县梁各庄镇清西陵景区', visits: 0, selectionState: 'none', theme: 'moss', note: '免1次；节假日及6人以上团队无效' },
+      { id: 'P-107', region: '保定', name: '腰山王氏庄园 3A', price: 30, schedule: '08:30-17:00 (2026.1.1-12.31)', address: '河北省保定市顺平县腰山镇南腰山村', visits: 0, selectionState: 'none', theme: 'mauve', note: '不限次' },
+      { id: 'P-108', region: '保定', name: '云蒙山皇家森林公园 3A', price: 45, schedule: '08:00-15:00 (2026.5.1-09.30)', address: '河北省保定市易县西山北乡', visits: 0, selectionState: 'none', theme: 'sage', note: '免1次；节假日及连休无效' },
+      { id: 'P-109', region: '保定', name: '保定曲阳北岳庙4A', price: 45, schedule: '8:30-17:00 (2026.1.1-12.31)', address: '河北省保定市曲阳县恒山东路', visits: 0, selectionState: 'none', theme: 'sand', note: '不限次' },
+      { id: 'P-110', region: '保定', name: '刘伶醉景区 4A', price: 38, schedule: '08:00-12:00、13:30-17:30 (2026.1.1-5.31)', address: '河北省保定市徐水区振兴中路24号', visits: 0, selectionState: 'none', theme: 'mist', note: '不限次' },
+      { id: 'P-111', region: '保定', name: '雄安保府酒文化园3A', price: 25, schedule: '08:00-16:00 (2026.1.1-12.31)', address: '河北省保定市容城县', visits: 0, selectionState: 'none', theme: 'moss', note: '不限次' },
+
+      { id: 'P-112', region: '承德', name: '避暑山庄 5A', price: 130, schedule: '08:00-17:00 (2026.1.1-12.31)', address: '河北省承德市双桥区丽正门大街20号', visits: 0, selectionState: 'none', theme: 'sage', note: '免1次；需持本人二代身份证原件核验入园' },
+      { id: 'P-113', region: '承德', name: '南天丽景', price: 70, schedule: '08:00-17:00 (2026.7.1-10.15)', address: '河北省承德市丰宁满族自治县大滩镇', visits: 0, selectionState: 'none', theme: 'mist', note: '不限次' },
+      { id: 'P-114', region: '承德', name: '神龙山风景区', price: 90, schedule: '08:00-17:00 (2026.6.1-10.7)', address: '河北省承德市丰宁满族自治县', visits: 0, selectionState: 'none', theme: 'moss', note: '不限次' },
+      { id: 'P-115', region: '承德', name: '金山岭长城 5A', price: 60, schedule: '08:00-17:00 (2026.1.1-12.31)', address: '河北省承德市滦平县巴克什营镇花楼沟村', visits: 0, selectionState: 'none', theme: 'sand', note: '免1次' },
+      { id: 'P-116', region: '承德', name: '绿溪谷', price: 138, schedule: '08:00-17:00 (2026.5.1-10.7)', address: '河北省承德市丰宁满族自治县', visits: 0, selectionState: 'none', theme: 'sage', note: '不限次' },
+      { id: 'P-117', region: '承德', name: '夹墙沟自然风景区', price: 50, schedule: '08:30-17:30 (2026.4.15-12.31)', address: '河北省承德市宽城满族自治县', visits: 0, selectionState: 'none', theme: 'moss', note: '不限次' },
+      { id: 'P-118', region: '承德', name: '丰宁白云古洞 3A', price: 30, schedule: '08:00-17:00 (2026.5.10-10.10)', address: '河北省承德市丰宁满族自治县云雾山', visits: 0, selectionState: 'none', theme: 'mist', note: '不限次' },
+      { id: 'P-119', region: '承德', name: '丰宁甘露禅院', price: 30, schedule: '08:00-17:00 (2026.5.10-10.10)', address: '河北省承德市丰宁满族自治县', visits: 0, selectionState: 'none', theme: 'sand', note: '不限次' },
+      { id: 'P-120', region: '承德', name: '双石井德隆酒庄', price: 60, schedule: '09:00-16:00 (2026.1.1-12.31)', address: '河北省承德市', visits: 0, selectionState: 'none', theme: 'mauve', note: '免1次' },
+      { id: 'P-121', region: '承德', name: '丰宁九龙松 3A', price: 30, schedule: '08:00-17:00 (2026.5.10-10.10)', address: '河北省承德市丰宁满族自治县五道营乡', visits: 0, selectionState: 'none', theme: 'sage', note: '不限次' },
+      { id: 'P-122', region: '承德', name: '金山湖龙脉水魔方', price: 30, schedule: '09:00-16:30 (2026.5.1-10.31)', address: '河北省承德市滦平县', visits: 0, selectionState: 'none', theme: 'mist', note: '不限次；仅含首道门票' },
+      { id: 'P-123', region: '承德', name: '岸芷汀兰露营基地', price: 120, schedule: '08:00-17:00 (2026.1.1-12.31)', address: '河北省承德市', visits: 0, selectionState: 'none', theme: 'moss', note: '免1次；含皮筏子20分钟等说明' },
+      { id: 'P-124', region: '承德', name: '山楂博物馆', price: 60, schedule: '08:00-17:00 (2026.1.1-8.31)', address: '河北省承德市兴隆县', visits: 0, selectionState: 'none', theme: 'mauve', note: '免1次；含人工讲解' },
+      { id: 'P-125', region: '承德', name: '三线博物馆', price: 60, schedule: '08:00-17:00 (2026.1.1-8.31)', address: '河北省承德市', visits: 0, selectionState: 'none', theme: 'sand', note: '免1次；含人工讲解' },
+      { id: 'P-126', region: '承德', name: '根雕艺术博物馆', price: 60, schedule: '08:00-17:00 (2026.1.1-8.31)', address: '河北省承德市', visits: 0, selectionState: 'none', theme: 'sage', note: '免费限1次；含人工讲解' },
+
+      { id: 'P-127', region: '石家庄', name: '天桂山 4A', price: 65, schedule: '08:00-18:00 (2026.1.1-12.31)', address: '河北省石家庄市平山县北冶乡', visits: 0, selectionState: 'none', theme: 'sage', note: '免1次' },
+      { id: 'P-128', region: '石家庄', name: '秋山风景区 4A', price: 50, schedule: '08:00-18:00 (2026.1.1-12.31)', address: '河北省石家庄市灵寿县南营乡', visits: 0, selectionState: 'none', theme: 'sand', note: '不限次' },
+      { id: 'P-129', region: '石家庄', name: '藤龙山 4A', price: 65, schedule: '07:30-18:00 (2026.3.15-10.17)', address: '河北省石家庄市平山县王坡乡', visits: 0, selectionState: 'none', theme: 'moss', note: '不限次；10月18日防火封山不接待' },
+      { id: 'P-130', region: '石家庄', name: '王母山 4A', price: 60, schedule: '08:00-17:00 (2026.1.1-12.31)', address: '河北省石家庄市平山县王坡乡', visits: 0, selectionState: 'none', theme: 'mauve', note: '不限次' },
+      { id: 'P-131', region: '石家庄', name: '伏羲台 3A', price: 15, schedule: '08:00-17:00 (2026.1.1-12.31)', address: '河北省石家庄市新乐市何家庄村', visits: 0, selectionState: 'none', theme: 'mist', note: '不限次' },
+      { id: 'P-132', region: '石家庄', name: '黄金寨原生态旅游区 4A', price: 60, schedule: '08:00-17:30 (2026.1.1-12.31)', address: '河北省石家庄市平山县王坡乡迪山北村', visits: 0, selectionState: 'none', theme: 'sand', note: '不限次' },
+      { id: 'P-133', region: '石家庄', name: '黑山大峡谷 4A', price: 65, schedule: '08:00-17:30 (2026.1.1-12.31)', address: '河北省石家庄市平山县营里乡黑山关村', visits: 0, selectionState: 'none', theme: 'sage', note: '不限次' },
+      { id: 'P-134', region: '石家庄', name: '迪云山顶风景区3A', price: 60, schedule: '08:00-17:00 (2026.1.1-12.31)', address: '河北省石家庄市平山县王坡乡', visits: 0, selectionState: 'none', theme: 'mist', note: '不限次' },
+      { id: 'P-135', region: '石家庄', name: '秦皇古驿道', price: 25, schedule: '08:00-17:30 (2026.1.1-12.31)', address: '河北省石家庄市井陉县上安镇白王庄村', visits: 0, selectionState: 'none', theme: 'moss', note: '不限次' },
+      { id: 'P-136', region: '石家庄', name: '民族风情园', price: 80, schedule: '08:00-17:30 (2026.1.1-12.31)', address: '河北省石家庄市平山县', visits: 0, selectionState: 'none', theme: 'mauve', note: '不限次' },
+
+      { id: 'P-137', region: '唐山', name: '唐山迁安成山景区', price: 40, schedule: '08:00-17:00 (2026.1.1-12.31)', address: '河北省唐山市迁安市大五里乡', visits: 0, selectionState: 'none', theme: 'sage', note: '不限次' },
+      { id: 'P-138', region: '唐山', name: '遵化万佛园 4A', price: 50, schedule: '08:30-17:00 (2026.1.1-12.31)', address: '河北省唐山市遵化市石门镇', visits: 0, selectionState: 'none', theme: 'sand', note: '不限次' },
+
+      { id: 'P-139', region: '邯郸', name: '广平府署5A+广府古城墙5A+杨露禅故居5A+武禹襄故居5A+弘济桥 5A', price: 198, schedule: '08:30-17:00 (2026.1.1-12.31)', address: '河北省邯郸市永年区广府镇', visits: 0, selectionState: 'none', theme: 'mist', note: '免1次；仅限当日合并使用，十一节假日及调休不可用' }
+    ];
+
+    let state = loadState();
+    let currentYear = '2026';
+
+    function setSyncStatus(text) {
+      const el = document.getElementById('syncStatusText');
+      if (el) el.textContent = text;
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function deriveLatestVisitDate(scheduleText, region) {
+      if (scheduleText) {
+        const rangeRegex = /(20\d{2})[./-](\d{1,2})[./-](\d{1,2})\s*[-–~至到]\s*(?:(20\d{2})[./-])?(\d{1,2})[./-](\d{1,2})/g;
+        const ranges = [...scheduleText.matchAll(rangeRegex)];
+        if (ranges.length) {
+          const last = ranges[ranges.length - 1];
+          const endYear = last[4] || last[1];
+          const endMonth = String(Number(last[5])).padStart(2, '0');
+          const endDay = String(Number(last[6])).padStart(2, '0');
+          return `${endYear}-${endMonth}-${endDay}`;
+        }
+      }
+      if (region === '北京市公园年票名录') {
+        return '2027-01-31';
+      }
+      return '';
+    }
+
+    function getEffectiveLatestDate(park) {
+      return park.latestVisitDate || deriveLatestVisitDate(park.schedule || '', park.region);
+    }
+
+    function isParkExpired(park) {
+      const deadline = getEffectiveLatestDate(park);
+      if (!deadline) return false;
+      return deadline < getTodayISO();
+    }
+
+    function normalizeParkItem(p) {
+      const visits = Math.max(0, Math.floor(Number(p.visits) || 0));
+      let selectionState = p.selectionState;
+      if (selectionState !== 'visited' && selectionState !== 'unvisited' && selectionState !== 'none') {
+        selectionState = visits > 0 ? 'visited' : (p.visited === false ? 'unvisited' : 'none');
+      }
+      if (visits > 0) {
+        selectionState = 'visited';
+      } else if (selectionState === 'visited') {
+        selectionState = 'unvisited';
+      }
+      const latestVisitDate = p.latestVisitDate || deriveLatestVisitDate(p.schedule || '', p.region);
+      return {
+        ...p,
+        address: p.address || '待补充',
+        price: Math.max(0, Number(p.price) || 0),
+        visits,
+        latestVisitDate,
+        selectionState
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.parks)) {
+            return { parks: parsed.parks.map(normalizeParkItem) };
+          }
+        }
+      } catch (e) {}
+      return { parks: INITIAL_PARKS_2026.map(normalizeParkItem) };
+    }
+
+    function saveLocalState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    async function pushCloudParks(showSuccessToast = false) {
+      saveLocalState();
+      if (!sb) {
+        setSyncStatus('仅本地缓存');
+        return;
+      }
+      setSyncStatus('云端保存中...');
+      try {
+        const { error } = await sb
+          .from(CLOUD_TABLE)
+          .upsert(
+            {
+              id: CLOUD_ROW_ID,
+              payload: state,
+              updated_at: new Date().toISOString()
+            },
+            { onConflict: 'id' }
+          );
+        if (error) throw error;
+        const timeStr = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+        setSyncStatus(`已同步 ${timeStr}`);
+        if (showSuccessToast) showToast('已同步到云端');
+      } catch (err) {
+        setSyncStatus('云端保存失败（已存本地）');
+        showToast('云端同步失败，已暂存本地');
+      }
+    }
+
+    async function pullCloudParks(showFeedbackToast = false) {
+      if (!sb) {
+        setSyncStatus('仅本地缓存');
+        return;
+      }
+      setSyncStatus('正在同步云端...');
+      try {
+        const { data, error } = await sb
+          .from(CLOUD_TABLE)
+          .select('payload, updated_at')
+          .eq('id', CLOUD_ROW_ID)
+          .maybeSingle();
+        if (error) throw error;
+
+        if (data && data.payload && Array.isArray(data.payload.parks) && data.payload.parks.length > 0) {
+          state = { parks: data.payload.parks.map(normalizeParkItem) };
+          saveLocalState();
+          renderParksView();
+          const timeStr = data.updated_at
+            ? new Date(data.updated_at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+            : new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+          setSyncStatus(`已同步 ${timeStr}`);
+          if (showFeedbackToast) showToast('已拉取最新云端数据');
+        } else {
+          await pushCloudParks(false);
+          if (showFeedbackToast) showToast('已初始化云端数据');
+        }
+      } catch (err) {
+        setSyncStatus('云端连接异常（使用本地数据）');
+        if (showFeedbackToast) showToast('云端同步失败，请检查表权限策略');
+      }
+    }
+
+    function saveState() {
+      pushCloudParks(false);
+    }
+
+    function applySavedBackground() {
+      try {
+        const bgData = localStorage.getItem(BG_STORAGE_KEY);
+        const resetBtn = document.getElementById('resetBgBtn');
+        if (bgData) {
+          document.body.style.backgroundImage = `url(${bgData})`;
+          document.body.classList.add('has-custom-bg');
+          if (resetBtn) resetBtn.classList.remove('hidden');
+        } else {
+          document.body.style.backgroundImage = '';
+          document.body.classList.remove('has-custom-bg');
+          if (resetBtn) resetBtn.classList.add('hidden');
+        }
+      } catch (e) {}
+    }
+
+    function handleBgUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const maxDim = 1920;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+          try {
+            localStorage.setItem(BG_STORAGE_KEY, dataUrl);
+            applySavedBackground();
+            showToast('背景已更换');
+          } catch (err) {
+            document.body.style.backgroundImage = `url(${dataUrl})`;
+            document.body.classList.add('has-custom-bg');
+            document.getElementById('resetBgBtn').classList.remove('hidden');
+            showToast('背景已临时更换（图片较大未持久缓存）');
+          }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function resetBackground() {
+      localStorage.removeItem(BG_STORAGE_KEY);
+      applySavedBackground();
+      showToast('已恢复默认背景');
+    }
+
+    function switchYear(year) {
+      currentYear = year;
+      document.getElementById('yearBtn2026').classList.toggle('active', year === '2026');
+      document.getElementById('yearBtn2027').classList.toggle('active', year === '2027');
+
+      document.getElementById('view-2026').classList.toggle('hidden', year !== '2026');
+      document.getElementById('view-2027').classList.toggle('hidden', year !== '2027');
+
+      if (year === '2026') renderParksView();
+    }
+
+    function formatMoney(num) {
+      const n = Number(num) || 0;
+      return '¥' + (Number.isInteger(n) ? n : n.toFixed(1));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function populateRegions() {
+      const regions = [...new Set(state.parks.map(p => p.region).filter(Boolean))];
+      const scopeSelect = document.getElementById('scopeSelect');
+      const filterRegion = document.getElementById('filterRegion');
+      const prevScope = scopeSelect.value;
+      const prevFilter = filterRegion.value;
+
+      scopeSelect.innerHTML = `<option value="ALL">全部地区游览进度 ▾</option>` +
+        regions.map(r => `<option value="${escapeAttr(r)}">${escapeHtml(r)}进度 ▾</option>`).join('');
+
+      filterRegion.innerHTML = `<option value="ALL">全部地区</option>` +
+        regions.map(r => `<option value="${escapeAttr(r)}">${escapeHtml(r)}</option>`).join('');
+
+      if ([...scopeSelect.options].some(o => o.value === prevScope)) scopeSelect.value = prevScope;
+      if ([...filterRegion.options].some(o => o.value === prevFilter)) filterRegion.value = prevFilter;
+    }
+
+    function getVisitedTicketTotal(park) {
+      return (Number(park.price) || 0) * (Math.max(0, Number(park.visits) || 0));
+    }
+
+    function updateSummary() {
+      const scope = document.getElementById('scopeSelect').value;
+      const list = scope === 'ALL' ? state.parks : state.parks.filter(p => p.region === scope);
+
+      const total = list.length;
+      const visitedParks = list.filter(p => (p.visits || 0) > 0);
+      const visitedCount = visitedParks.length;
+      const unvisitedCount = total - visitedCount;
+      const totalVisits = list.reduce((sum, p) => sum + (p.visits || 0), 0);
+      const pct = total ? (visitedCount / total) * 100 : 0;
+
+      const visitedPriceSum = list.reduce((acc, p) => acc + getVisitedTicketTotal(p), 0);
+
+      document.getElementById('progressBarDone').style.width = pct + '%';
+      document.getElementById('visitedFraction').textContent = `已去过 ${visitedCount} / ${total}（累计 ${totalVisits} 次）`;
+
+      document.getElementById('statVisitedCount').textContent = visitedCount;
+      document.getElementById('statUnvisitedCount').textContent = unvisitedCount;
+      document.getElementById('statVisitedPrice').textContent = formatMoney(visitedPriceSum);
+    }
+
+    function incrementVisited(id) {
+      const park = state.parks.find(p => p.id === id);
+      if (!park) return;
+      park.visits = (Number(park.visits) || 0) + 1;
+      park.selectionState = 'visited';
+      saveState();
+      updateSummary();
+      renderCards();
+      showToast(`「${park.name}」已去过×${park.visits}`);
+    }
+
+    function decrementVisited(id) {
+      const park = state.parks.find(p => p.id === id);
+      if (!park) return;
+      const cur = Number(park.visits) || 0;
+      if (cur > 0) {
+        park.visits = cur - 1;
+        park.selectionState = park.visits > 0 ? 'visited' : 'unvisited';
+        showToast(park.visits > 0 ? `「${park.name}」已去过×${park.visits}` : `「${park.name}」已去过次数已减为 0`);
+      } else {
+        park.visits = 0;
+        park.selectionState = 'unvisited';
+        showToast(`「${park.name}」标记为未去过`);
+      }
+      saveState();
+      updateSummary();
+      renderCards();
+    }
+
+    function renderCards() {
+      const kw = document.getElementById('searchInput').value.trim().toLowerCase();
+      const region = document.getElementById('filterRegion').value;
+      const visitFilter = document.getElementById('filterVisit').value;
+      const sortBy = document.getElementById('filterSort').value;
+
+      let list = state.parks.filter(p => {
+        const visits = Number(p.visits) || 0;
+        const matchRegion = region === 'ALL' || p.region === region;
+        const matchVisit =
+          visitFilter === 'ALL' ||
+          (visitFilter === 'visited' && visits > 0) ||
+          (visitFilter === 'unvisited' && visits === 0);
+        const text = `${p.name} ${p.region} ${p.address || ''} ${p.schedule} ${p.note} ${p.price}`.toLowerCase();
+        const matchKw = !kw || text.includes(kw);
+        return matchRegion && matchVisit && matchKw;
+      });
+
+      if (sortBy === 'latestVisitAsc') {
+        list.sort((a, b) => (getEffectiveLatestDate(a) || '9999-12-31').localeCompare(getEffectiveLatestDate(b) || '9999-12-31'));
+      } else if (sortBy === 'latestVisitDesc') {
+        list.sort((a, b) => (getEffectiveLatestDate(b) || '0000-01-01').localeCompare(getEffectiveLatestDate(a) || '0000-01-01'));
+      } else if (sortBy === 'priceDesc') {
+        list.sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
+      } else if (sortBy === 'priceAsc') {
+        list.sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
+      } else if (sortBy === 'region') {
+        list.sort((a, b) => a.region.localeCompare(b.region, 'zh-CN'));
+      }
+
+      document.getElementById('visibleCount').textContent = `${list.length} 项`;
+      const grid = document.getElementById('cardsGrid');
+
+      if (!list.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:32px 12px;color:var(--text-sub);background:rgba(255,255,255,0.92);border-radius:12px;">没有符合条件的公园</div>`;
+        return;
+      }
+
+      let prevRegion = null;
+      const htmlParts = [];
+
+      list.forEach(p => {
+        if (prevRegion !== null && p.region !== prevRegion) {
+          htmlParts.push(`
+            <div class="region-break-spacer">
+              <span class="region-break-label">${escapeHtml(p.region)}</span>
+            </div>
+          `);
+        }
+        prevRegion = p.region;
+
+        const bg = MUTED_THEMES[p.theme] || MUTED_THEMES.sage;
+        const visits = Number(p.visits) || 0;
+        const visitedLabel = visits > 0 ? `已去过×${visits}` : '已去过';
+        const isVisitedSelected = visits > 0;
+        const isUnvisitedSelected = visits === 0 && p.selectionState === 'unvisited';
+        const expired = isParkExpired(p);
+
+        htmlParts.push(`
+          <article class="park-card ${expired ? 'is-expired' : ''}">
+            <div class="card-cover" style="background: ${bg};">
+              <div class="card-top-line">
+                <span class="card-region">${escapeHtml(p.region)}</span>
+                <div class="card-top-right">
+                  ${expired ? `<span class="expired-badge">已过期</span>` : ''}
+                  <span class="card-price-tag">${formatMoney(p.price)}</span>
+                </div>
+              </div>
+              <button type="button" class="park-name-btn" title="点击补充或修改票价、时间、地址等信息" onclick="openEditParkModal('${escapeAttr(p.id)}')">
+                ${escapeHtml(p.name)}
+              </button>
+            </div>
+            <div class="card-body">
+              <div>
+                <div class="card-meta"><strong>可用时间：</strong>${escapeHtml(p.schedule || '待补充')}</div>
+                <div class="card-meta" style="margin-top:3px;"><strong>地址：</strong>${escapeHtml(p.address || '待补充')}</div>
+                <div class="card-note" style="margin-top:4px;">${escapeHtml(p.note || '点击上方公园名称可补充说明')}</div>
+              </div>
+              <div class="visit-toggle-group">
+                <button type="button" class="visit-btn ${isVisitedSelected ? 'selected-visited' : ''}" onclick="incrementVisited('${escapeAttr(p.id)}')">
+                  ${visitedLabel}
+                </button>
+                <button type="button" class="visit-btn ${isUnvisitedSelected ? 'selected-unvisited' : ''}" onclick="decrementVisited('${escapeAttr(p.id)}')">
+                  未去过
+                </button>
+              </div>
+            </div>
+          </article>
+        `);
+      });
+
+      grid.innerHTML = htmlParts.join('');
+    }
+
+    function renderParksView() {
+      populateRegions();
+      updateSummary();
+      renderCards();
+    }
+
+    function openEditParkModal(id) {
+      const park = state.parks.find(p => p.id === id);
+      if (!park) return;
+      document.getElementById('modalTitle').textContent = '补充/编辑公园信息';
+      document.getElementById('editParkId').value = park.id;
+      document.getElementById('editParkName').value = park.name;
+      document.getElementById('editParkRegion').value = park.region;
+      document.getElementById('editParkPrice').value = park.price;
+      document.getElementById('editParkSchedule').value = park.schedule || '';
+      document.getElementById('editParkAddress').value = park.address || '';
+      document.getElementById('editParkLatestDate').value = getEffectiveLatestDate(park);
+      document.getElementById('editParkVisits').value = Number(park.visits) || 0;
+      document.getElementById('editParkTheme').value = park.theme || 'sage';
+      document.getElementById('editParkNote').value = park.note || '';
+      document.getElementById('parkModal').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('parkModal').classList.remove('open');
+    }
+
+    function saveParkModal() {
+      const id = document.getElementById('editParkId').value;
+      const name = document.getElementById('editParkName').value.trim();
+      if (!name) {
+        showToast('请输入公园名称');
+        return;
+      }
+      const region = document.getElementById('editParkRegion').value.trim() || '未分类';
+      const price = Math.max(0, Number(document.getElementById('editParkPrice').value) || 0);
+      const schedule = document.getElementById('editParkSchedule').value.trim();
+      const address = document.getElementById('editParkAddress').value.trim() || '待补充';
+      const inputLatest = document.getElementById('editParkLatestDate').value;
+      const latestVisitDate = inputLatest || deriveLatestVisitDate(schedule, region);
+      const visits = Math.max(0, Math.floor(Number(document.getElementById('editParkVisits').value) || 0));
+      const theme = document.getElementById('editParkTheme').value;
+      const note = document.getElementById('editParkNote').value.trim();
+
+      const idx = state.parks.findIndex(p => p.id === id);
+      if (idx > -1) {
+        const prev = state.parks[idx];
+        let selectionState = prev.selectionState || 'none';
+        if (visits > 0) {
+          selectionState = 'visited';
+        } else if (selectionState === 'visited') {
+          selectionState = 'unvisited';
+        }
+        state.parks[idx] = {
+          ...prev,
+          name,
+          region,
+          price,
+          schedule,
+          address,
+          latestVisitDate,
+          visits,
+          selectionState,
+          theme,
+          note
+        };
+      }
+
+      saveState();
+      closeModal();
+      renderParksView();
+      showToast('已更新公园信息');
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'park-pass-2026-backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('已导出 JSON 备份');
+    }
+
+    function importData(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (Array.isArray(data.parks)) {
+            state.parks = data.parks.map(normalizeParkItem);
+            saveState();
+            renderParksView();
+            showToast('已导入并同步到云端');
+          } else {
+            showToast('文件格式不匹配');
+          }
+        } catch {
+          showToast('JSON 解析失败');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeAttr(str) {
+      return String(str).replace(/'/g, '&#39;').replace(/"/g, '&quot;');
+    }
+
+    applySavedBackground();
+    renderParksView();
+    pullCloudParks(false);
+  </script>
+</body>
+</html>
