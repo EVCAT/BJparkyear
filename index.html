@@ -105,6 +105,7 @@
       gap: 8px;
       flex: 1;
       min-width: 0;
+      flex-wrap: nowrap;
     }
 
     .year-select {
@@ -361,26 +362,53 @@
 
     @media (max-width: 600px) {
       header {
-        position: static;
+        position: sticky;
+        top: 0;
+      }
+      .container {
+        padding: 0 10px;
       }
       .top-bar {
-        padding: 8px 0;
-        gap: 6px;
-      }
-      .brand {
-        font-size: 16px;
-        gap: 6px;
-      }
-      .brand-icon {
-        width: 26px;
-        height: 26px;
+        padding: 7px 0;
+        gap: 0;
+        flex-wrap: nowrap;
       }
       .controls-row {
-        width: auto;
-        flex: 1;
+        width: 100%;
+        flex: 1 1 auto;
+        gap: 5px;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .controls-row::-webkit-scrollbar {
+        display: none;
+      }
+      .year-select {
+        padding: 4px 6px;
+        font-size: 11.5px;
+        flex-shrink: 0;
+      }
+      .top-actions {
+        gap: 4px;
+        margin-left: auto;
+        flex-wrap: nowrap;
+        flex-shrink: 0;
+      }
+      .btn-ghost {
+        padding: 4px 6px;
+        font-size: 10.5px;
+        gap: 2px;
+        flex-shrink: 0;
+      }
+      .sync-badge {
+        padding: 4px 6px;
+        font-size: 10.5px;
+        gap: 3px;
+        flex-shrink: 0;
       }
       .space-chip {
-        max-width: 78px;
+        max-width: 58px;
       }
       .hero-card {
         margin-top: 10px;
