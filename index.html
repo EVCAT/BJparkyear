@@ -872,15 +872,6 @@
   <header>
     <div class="container">
       <div class="top-bar">
-        <div class="brand-group">
-          <div class="brand" aria-label="公园年票游览手帐">
-            <div class="brand-icon">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <path d="M12 3L4 19h16L12 3z"></path>
-                <circle cx="18" cy="6" r="2.5"></circle>
-              </svg>
-            </div>
-          </div>
         </div>
 
         <div class="controls-row">
@@ -900,7 +891,7 @@
               </svg>
               <span id="syncStatusText">云端同步待命</span>
             </span>
-            <button type="button" class="btn-ghost" onclick="pullCloudParks(true)">同步最新</button>
+            <button type="button" class="btn-ghost" id="saveArchiveBtn" onclick="saveArchiveToCloud()">保存存档</button>
           </div>
         </div>
       </div>
@@ -1541,6 +1532,31 @@
       } catch (e) {}
     }
 
+    function buildCloudPayload() {
+      let visits2027Data = {};
+      try {
+        visits2027Data = JSON.parse(localStorage.getItem('park_pass_2027_visits_v1') || '{}');
+      } catch (e) {}
+      const parks2027Data = (typeof parks2027 !== 'undefined' && Array.isArray(parks2027)) ? parks2027 : [];
+      return {
+        parks: state.parks,
+        year2027: {
+          parks: parks2027Data,
+          visits: visits2027Data
+        }
+      };
+    }
+
+    async function saveArchiveToCloud() {
+      const btn = document.getElementById('saveArchiveBtn');
+      if (btn) btn.disabled = true;
+      try {
+        await pushCloudParks(true);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
     async function pushCloudParks(showSuccessToast = false) {
       const targetSpace = currentSpaceId;
       saveLocalState(targetSpace);
@@ -1550,12 +1566,13 @@
       }
       setSyncStatus('云端保存中...');
       try {
+        const archivePayload = buildCloudPayload();
         const { error } = await sb
           .from(CLOUD_TABLE)
           .upsert(
             {
               id: targetSpace,
-              payload: state,
+              payload: archivePayload,
               updated_at: new Date().toISOString()
             },
             { onConflict: 'id' }
@@ -1592,7 +1609,18 @@
         if (data && data.payload && Array.isArray(data.payload.parks) && data.payload.parks.length > 0) {
           state = { parks: data.payload.parks.map(normalizeParkItem) };
           saveLocalState(targetSpace);
+          if (data.payload.year2027 && typeof parks2027 !== 'undefined') {
+            const p27 = data.payload.year2027.parks;
+            if (Array.isArray(p27) && p27.length === parks2027.length) {
+              p27.forEach((item, idx) => Object.assign(parks2027[idx], item));
+              try { localStorage.setItem('park_pass_2027_custom_data_v1', JSON.stringify(parks2027)); } catch (e) {}
+            }
+            if (data.payload.year2027.visits && typeof data.payload.year2027.visits === 'object') {
+              try { localStorage.setItem('park_pass_2027_visits_v1', JSON.stringify(data.payload.year2027.visits)); } catch (e) {}
+            }
+          }
           renderParksView();
+          if (typeof renderParks2027 === 'function') renderParks2027();
           const timeStr = data.updated_at
             ? new Date(data.updated_at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
             : new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
@@ -2202,9 +2230,20 @@
 
     function saveVisit27(id, delta) {
       let s = visits27();
-      s[id] = Math.max(0, (s[id] || 0) + delta);
+      const prev = s[id] || 0;
+      const next = Math.max(0, prev + delta);
+      s[id] = next;
       localStorage.setItem(stateKey27, JSON.stringify(s));
       renderParks2027();
+      const parkName = String(id).replace(/_\d+$/, '');
+      if (delta > 0) {
+        showToast(`「${parkName}」已去过×${next}`);
+      } else {
+        showToast(next > 0 ? `「${parkName}」已去过×${next}` : `「${parkName}」标记为未去过`);
+      }
+      if (typeof pushCloudParks === 'function') {
+        pushCloudParks(false);
+      }
     }
 
     let editingPark2027Index = null;
@@ -2263,6 +2302,7 @@
       });
 
       try { localStorage.setItem("park_pass_2027_custom_data_v1", JSON.stringify(parks2027)); } catch (e) {}
+      if (typeof pushCloudParks === 'function') pushCloudParks(false);
       editingPark2027Index = null;
       closeModal();
       renderParks2027();
